@@ -228,7 +228,7 @@ A watercolor recipe is a JSON file that describes a complete painting as a seque
 
 **Coordinates:**
 - `x`: Horizontal position (0 = left edge)
-- `y`: Vertical position (0 = top edge)
+- `y`: Vertical position (0 = **bottom edge**, increases upward)
 
 ### 7. Timestamp (milliseconds)
 

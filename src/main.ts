@@ -25,6 +25,8 @@ const replayDemoBtn = document.getElementById('replayDemo') as HTMLButtonElement
 const fileInput = document.getElementById('fileInput') as HTMLInputElement;
 const recipeInfo = document.getElementById('recipeInfo') as HTMLSpanElement;
 const statusText = document.getElementById('statusText') as HTMLSpanElement;
+const progressBar = document.getElementById('progressBar') as HTMLDivElement;
+const progressText = document.getElementById('progressText') as HTMLDivElement;
 
 // Initialize WebGL context
 let webglContext: WebGLContext;
@@ -164,6 +166,13 @@ try {
     recipeInfo.textContent = `${recipe.strokes.length} strokes, seed: ${recipe.seed}, ${recipe.canvas.width}x${recipe.canvas.height}`;
   }
 
+  // Update progress bar
+  function updateProgress(current: number, total: number) {
+    const percentage = total > 0 ? Math.round((current / total) * 100) : 0;
+    progressBar.style.width = `${percentage}%`;
+    progressText.textContent = `${percentage}%`;
+  }
+
   // Export recipe as JSON
   exportRecipeBtn.addEventListener('click', () => {
     if (!currentRecipe) {
@@ -274,11 +283,15 @@ try {
       const iterator = simulation.replayRecipeStepByStep(recipe);
       let frameCount = 0;
 
+      // Reset progress bar at start
+      updateProgress(0, 100);
+
       function animate() {
         const result = iterator.next();
 
         if (result.done) {
           console.log('✓ Replay animation complete');
+          updateProgress(100, 100);
           resolve();
           return;
         }
@@ -292,10 +305,13 @@ try {
 
         frameCount++;
 
-        // Update status
+        // Update status and progress
         if (frameCount % 20 === 0) {
           statusText.textContent = `Replaying... stroke ${state.strokeIndex + 1}/${state.totalStrokes}, step ${state.simulationStep}`;
         }
+
+        // Update progress bar based on stroke completion
+        updateProgress(state.strokeIndex + 1, state.totalStrokes);
 
         // Continue animation
         requestAnimationFrame(animate);

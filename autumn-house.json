@@ -1,0 +1,319 @@
+{
+  "version": "1.0.0",
+  "canvas": {
+    "width": 800,
+    "height": 600
+  },
+  "seed": 42857,
+  "strokes": [
+    {
+      "id": "sky-1",
+      "timestamp": 0,
+      "path": [
+        { "x": 0, "y": 550, "pressure": 0.8, "time": 0 },
+        { "x": 800, "y": 550, "pressure": 0.8, "time": 50 }
+      ],
+      "params": {
+        "color": { "r": 0.6, "g": 0.65, "b": 0.75 },
+        "waterAmount": 0.85,
+        "pigmentDensity": 0.35,
+        "brushRadius": 90
+      }
+    },
+    {
+      "id": "sky-2",
+      "timestamp": 100,
+      "path": [
+        { "x": 0, "y": 450, "pressure": 0.7, "time": 0 },
+        { "x": 800, "y": 450, "pressure": 0.7, "time": 50 }
+      ],
+      "params": {
+        "color": { "r": 0.65, "g": 0.7, "b": 0.8 },
+        "waterAmount": 0.8,
+        "pigmentDensity": 0.3,
+        "brushRadius": 85
+      }
+    },
+    {
+      "id": "distant-tree-left-orange",
+      "timestamp": 800,
+      "path": [
+        { "x": 120, "y": 400, "pressure": 0.6, "time": 0 },
+        { "x": 140, "y": 360, "pressure": 0.7, "time": 30 }
+      ],
+      "params": {
+        "color": { "r": 0.9, "g": 0.5, "b": 0.2 },
+        "waterAmount": 0.7,
+        "pigmentDensity": 0.45,
+        "brushRadius": 40
+      }
+    },
+    {
+      "id": "distant-tree-left-red",
+      "timestamp": 850,
+      "path": [
+        { "x": 110, "y": 390, "pressure": 0.6, "time": 0 }
+      ],
+      "params": {
+        "color": { "r": 0.85, "g": 0.3, "b": 0.2 },
+        "waterAmount": 0.75,
+        "pigmentDensity": 0.4,
+        "brushRadius": 35
+      }
+    },
+    {
+      "id": "distant-tree-right-yellow",
+      "timestamp": 900,
+      "path": [
+        { "x": 680, "y": 380, "pressure": 0.6, "time": 0 },
+        { "x": 690, "y": 340, "pressure": 0.7, "time": 30 }
+      ],
+      "params": {
+        "color": { "r": 0.95, "g": 0.8, "b": 0.2 },
+        "waterAmount": 0.7,
+        "pigmentDensity": 0.45,
+        "brushRadius": 45
+      }
+    },
+    {
+      "id": "distant-tree-right-orange",
+      "timestamp": 950,
+      "path": [
+        { "x": 700, "y": 370, "pressure": 0.6, "time": 0 }
+      ],
+      "params": {
+        "color": { "r": 0.9, "g": 0.6, "b": 0.25 },
+        "waterAmount": 0.72,
+        "pigmentDensity": 0.42,
+        "brushRadius": 38
+      }
+    },
+    {
+      "id": "ground-base",
+      "timestamp": 1500,
+      "path": [
+        { "x": 0, "y": 250, "pressure": 0.7, "time": 0 },
+        { "x": 800, "y": 250, "pressure": 0.7, "time": 100 }
+      ],
+      "params": {
+        "color": { "r": 0.65, "g": 0.55, "b": 0.35 },
+        "waterAmount": 0.7,
+        "pigmentDensity": 0.5,
+        "brushRadius": 80
+      }
+    },
+    {
+      "id": "ground-grass-yellow",
+      "timestamp": 1600,
+      "path": [
+        { "x": 100, "y": 220, "pressure": 0.6, "time": 0 },
+        { "x": 300, "y": 210, "pressure": 0.7, "time": 50 }
+      ],
+      "params": {
+        "color": { "r": 0.85, "g": 0.75, "b": 0.3 },
+        "waterAmount": 0.65,
+        "pigmentDensity": 0.55,
+        "brushRadius": 50
+      }
+    },
+    {
+      "id": "ground-grass-brown",
+      "timestamp": 1650,
+      "path": [
+        { "x": 500, "y": 215, "pressure": 0.6, "time": 0 },
+        { "x": 700, "y": 205, "pressure": 0.7, "time": 50 }
+      ],
+      "params": {
+        "color": { "r": 0.6, "g": 0.45, "b": 0.25 },
+        "waterAmount": 0.62,
+        "pigmentDensity": 0.58,
+        "brushRadius": 55
+      }
+    },
+    {
+      "id": "house-wall",
+      "timestamp": 3000,
+      "path": [
+        { "x": 350, "y": 320, "pressure": 0.8, "time": 0 },
+        { "x": 350, "y": 180, "pressure": 0.8, "time": 50 },
+        { "x": 550, "y": 180, "pressure": 0.8, "time": 100 },
+        { "x": 550, "y": 320, "pressure": 0.8, "time": 150 }
+      ],
+      "params": {
+        "color": { "r": 0.85, "g": 0.8, "b": 0.7 },
+        "waterAmount": 0.55,
+        "pigmentDensity": 0.7,
+        "brushRadius": 35
+      }
+    },
+    {
+      "id": "house-roof-left",
+      "timestamp": 3200,
+      "path": [
+        { "x": 330, "y": 320, "pressure": 0.85, "time": 0 },
+        { "x": 450, "y": 380, "pressure": 0.9, "time": 50 }
+      ],
+      "params": {
+        "color": { "r": 0.5, "g": 0.3, "b": 0.25 },
+        "waterAmount": 0.5,
+        "pigmentDensity": 0.75,
+        "brushRadius": 40
+      }
+    },
+    {
+      "id": "house-roof-right",
+      "timestamp": 3250,
+      "path": [
+        { "x": 450, "y": 380, "pressure": 0.9, "time": 0 },
+        { "x": 570, "y": 320, "pressure": 0.85, "time": 50 }
+      ],
+      "params": {
+        "color": { "r": 0.45, "g": 0.28, "b": 0.22 },
+        "waterAmount": 0.5,
+        "pigmentDensity": 0.78,
+        "brushRadius": 40
+      }
+    },
+    {
+      "id": "window-left",
+      "timestamp": 3800,
+      "path": [
+        { "x": 380, "y": 280, "pressure": 0.8, "time": 0 },
+        { "x": 380, "y": 240, "pressure": 0.8, "time": 30 },
+        { "x": 415, "y": 240, "pressure": 0.8, "time": 60 },
+        { "x": 415, "y": 280, "pressure": 0.8, "time": 90 }
+      ],
+      "params": {
+        "color": { "r": 0.3, "g": 0.4, "b": 0.5 },
+        "waterAmount": 0.45,
+        "pigmentDensity": 0.75,
+        "brushRadius": 18
+      }
+    },
+    {
+      "id": "window-right",
+      "timestamp": 3850,
+      "path": [
+        { "x": 485, "y": 280, "pressure": 0.8, "time": 0 },
+        { "x": 485, "y": 240, "pressure": 0.8, "time": 30 },
+        { "x": 520, "y": 240, "pressure": 0.8, "time": 60 },
+        { "x": 520, "y": 280, "pressure": 0.8, "time": 90 }
+      ],
+      "params": {
+        "color": { "r": 0.3, "g": 0.4, "b": 0.5 },
+        "waterAmount": 0.45,
+        "pigmentDensity": 0.75,
+        "brushRadius": 18
+      }
+    },
+    {
+      "id": "door",
+      "timestamp": 4000,
+      "path": [
+        { "x": 430, "y": 230, "pressure": 0.85, "time": 0 },
+        { "x": 430, "y": 180, "pressure": 0.85, "time": 40 },
+        { "x": 470, "y": 180, "pressure": 0.85, "time": 80 },
+        { "x": 470, "y": 230, "pressure": 0.85, "time": 120 }
+      ],
+      "params": {
+        "color": { "r": 0.4, "g": 0.25, "b": 0.2 },
+        "waterAmount": 0.4,
+        "pigmentDensity": 0.8,
+        "brushRadius": 20
+      }
+    },
+    {
+      "id": "foreground-tree-trunk",
+      "timestamp": 4500,
+      "path": [
+        { "x": 650, "y": 300, "pressure": 0.7, "time": 0 },
+        { "x": 655, "y": 180, "pressure": 0.8, "time": 50 }
+      ],
+      "params": {
+        "color": { "r": 0.4, "g": 0.3, "b": 0.2 },
+        "waterAmount": 0.5,
+        "pigmentDensity": 0.75,
+        "brushRadius": 25
+      }
+    },
+    {
+      "id": "foreground-tree-leaves-orange",
+      "timestamp": 4700,
+      "path": [
+        { "x": 630, "y": 340, "pressure": 0.8, "time": 0 },
+        { "x": 640, "y": 320, "pressure": 0.9, "time": 30 }
+      ],
+      "params": {
+        "color": { "r": 0.95, "g": 0.45, "b": 0.15 },
+        "waterAmount": 0.6,
+        "pigmentDensity": 0.7,
+        "brushRadius": 45
+      }
+    },
+    {
+      "id": "foreground-tree-leaves-red",
+      "timestamp": 4750,
+      "path": [
+        { "x": 660, "y": 330, "pressure": 0.8, "time": 0 }
+      ],
+      "params": {
+        "color": { "r": 0.9, "g": 0.25, "b": 0.2 },
+        "waterAmount": 0.65,
+        "pigmentDensity": 0.68,
+        "brushRadius": 40
+      }
+    },
+    {
+      "id": "foreground-tree-leaves-yellow",
+      "timestamp": 4800,
+      "path": [
+        { "x": 645, "y": 350, "pressure": 0.7, "time": 0 }
+      ],
+      "params": {
+        "color": { "r": 0.98, "g": 0.85, "b": 0.25 },
+        "waterAmount": 0.62,
+        "pigmentDensity": 0.65,
+        "brushRadius": 38
+      }
+    },
+    {
+      "id": "fallen-leaves-scatter-1",
+      "timestamp": 5200,
+      "path": [
+        { "x": 250, "y": 170, "pressure": 0.6, "time": 0 }
+      ],
+      "params": {
+        "color": { "r": 0.9, "g": 0.5, "b": 0.2 },
+        "waterAmount": 0.4,
+        "pigmentDensity": 0.7,
+        "brushRadius": 12
+      }
+    },
+    {
+      "id": "fallen-leaves-scatter-2",
+      "timestamp": 5230,
+      "path": [
+        { "x": 280, "y": 155, "pressure": 0.5, "time": 0 }
+      ],
+      "params": {
+        "color": { "r": 0.95, "g": 0.8, "b": 0.25 },
+        "waterAmount": 0.38,
+        "pigmentDensity": 0.72,
+        "brushRadius": 10
+      }
+    },
+    {
+      "id": "fallen-leaves-scatter-3",
+      "timestamp": 5260,
+      "path": [
+        { "x": 310, "y": 162, "pressure": 0.55, "time": 0 }
+      ],
+      "params": {
+        "color": { "r": 0.85, "g": 0.35, "b": 0.2 },
+        "waterAmount": 0.4,
+        "pigmentDensity": 0.75,
+        "brushRadius": 11
+      }
+    }
+  ]
+}
