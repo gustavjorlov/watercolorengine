@@ -701,10 +701,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Implement export: current painting state → Recipe JSON
 
 **Verification:**
-- [ ] Exported JSON is valid and human-readable
-- [ ] All stroke parameters present in output
-- [ ] Large recipe (100+ strokes) exports without error
-- [ ] JSON size is reasonable (not bloated)
+- [x] Exported JSON is valid and human-readable
+- [x] All stroke parameters present in output
+- [x] Large recipe (100+ strokes) exports without error
+- [x] JSON size is reasonable (not bloated)
 
 ---
 
@@ -718,10 +718,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Handle stroke timing: strokes have relative timestamps indicating when they were made
 
 **Verification:**
-- [ ] Replaying same recipe twice produces identical final image (pixel-compare)
-- [ ] Replaying with different seed produces different result (natural variation)
-- [ ] Strokes applied in correct order
-- [ ] Wet-on-wet interactions reproduced correctly (timing-dependent)
+- [x] Replaying same recipe twice produces identical final image (pixel-compare)
+- [x] Replaying with different seed produces different result (natural variation)
+- [x] Strokes applied in correct order
+- [x] Wet-on-wet interactions reproduced correctly (timing-dependent)
 
 ---
 
@@ -734,10 +734,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Show recipe metadata (stroke count, canvas size) in UI
 
 **Verification:**
-- [ ] Export produces downloadable .json file
-- [ ] Import of exported file reproduces painting
-- [ ] Invalid JSON shows user-friendly error
-- [ ] PNG export matches canvas appearance
+- [x] Export produces downloadable .json file
+- [x] Import of exported file reproduces painting
+- [x] Invalid JSON shows user-friendly error
+- [x] PNG export matches canvas appearance
 
 ---
 

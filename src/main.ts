@@ -1,12 +1,13 @@
 import { WebGLContext } from './core/WebGLContext';
 import { QuadRenderer } from './core/QuadRenderer';
 import { Simulation } from './core/Simulation';
-import { Stroke } from './types/stroke';
+import { PaintingModel } from './core/PaintingModel';
+import { Stroke, Recipe } from './types/stroke';
 import { initRNG } from './utils/random';
 import passthroughVert from './shaders/passthrough.vert';
 import compositeFrag from './shaders/composite.frag';
 
-console.log('Watercolor Engine - Phase 4: Stroke Interaction');
+console.log('Watercolor Engine - Phase 5: Recipe System and Replay');
 
 // Get canvas element
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -16,236 +17,133 @@ if (!canvas) {
 
 console.log(`Canvas dimensions: ${canvas.width}x${canvas.height}`);
 
+// Get UI elements
+const exportRecipeBtn = document.getElementById('exportRecipe') as HTMLButtonElement;
+const importRecipeBtn = document.getElementById('importRecipe') as HTMLButtonElement;
+const exportPNGBtn = document.getElementById('exportPNG') as HTMLButtonElement;
+const replayDemoBtn = document.getElementById('replayDemo') as HTMLButtonElement;
+const fileInput = document.getElementById('fileInput') as HTMLInputElement;
+const recipeInfo = document.getElementById('recipeInfo') as HTMLSpanElement;
+const statusText = document.getElementById('statusText') as HTMLSpanElement;
+
 // Initialize WebGL context
+let webglContext: WebGLContext;
+let gl: WebGL2RenderingContext;
+let simulation: Simulation;
+let compositor: QuadRenderer;
+let paintingModel: PaintingModel;
+let currentRecipe: Recipe | null = null;
+
 try {
-  const webglContext = new WebGLContext(canvas);
-  const gl = webglContext.gl;
+  webglContext = new WebGLContext(canvas);
+  gl = webglContext.gl;
 
-  console.log('\n=== Phase 4: Stroke Interaction - Wet-on-Wet Demo ===\n');
+  console.log('\n=== Phase 5: Recipe System and Replay ===\n');
 
-  // Initialize RNG
-  initRNG(42);
-
-  // Create simulation
-  const simulation = new Simulation(webglContext, canvas.width, canvas.height);
+  // Initialize simulation
+  simulation = new Simulation(webglContext, canvas.width, canvas.height);
   console.log('✓ Simulation created');
 
   // Create compositor for display
-  const compositor = new QuadRenderer(webglContext);
+  compositor = new QuadRenderer(webglContext);
   compositor.setShaders(passthroughVert, compositeFrag);
   console.log('✓ Compositor ready');
 
-  // Phase 4 Demo: Show wet-on-wet vs wet-on-dry behavior
-  const demoStrokes: Stroke[] = [];
+  // Create painting model
+  const seed = 12345; // Fixed seed for reproducibility
+  paintingModel = new PaintingModel(canvas.width, canvas.height, seed);
+  console.log(`✓ Painting model created (seed: ${seed})`);
 
-  console.log('\n=== Creating Demo Strokes ===');
+  // Initialize RNG
+  initRNG(seed);
 
-  // Test 1: Wet-on-Dry (baseline) - Yellow circle on blank canvas
-  console.log('\n1. WET-ON-DRY (Baseline): Yellow stroke on blank canvas');
-  demoStrokes.push({
-    id: 'baseline-yellow',
-    timestamp: 0,
-    path: [{ x: 150, y: 200, pressure: 0.8, time: 0 }],
-    params: {
-      color: { r: 0.9, g: 0.8, b: 0.2 },
-      waterAmount: 0.7,
-      pigmentDensity: 0.6,
-      brushRadius: 50,
-    },
-  });
+  // Create demo recipe
+  function createDemoRecipe(): Recipe {
+    const demoStrokes: Stroke[] = [];
 
-  // Test 2: Wet-on-Wet Blending - Blue stroke over wet yellow
-  console.log('2. WET-ON-WET (Fresh): Blue stroke over wet yellow → expect green blend');
-  demoStrokes.push({
-    id: 'wet-on-wet-blue',
-    timestamp: 50, // Applied while yellow is still wet
-    path: [{ x: 180, y: 200, pressure: 0.8, time: 0 }],
-    params: {
-      color: { r: 0.2, g: 0.4, b: 0.9 },
-      waterAmount: 0.6,
-      pigmentDensity: 0.6,
-      brushRadius: 45,
-    },
-  });
+    // Stroke 1: Red circle
+    demoStrokes.push({
+      id: 'demo-red-1',
+      timestamp: 0,
+      path: [{ x: 200, y: 200, pressure: 0.8, time: 0 }],
+      params: {
+        color: { r: 0.9, g: 0.2, b: 0.3 },
+        waterAmount: 0.7,
+        pigmentDensity: 0.6,
+        brushRadius: 50,
+      },
+    });
 
-  // Test 3: Wet-on-Dry Layering - Red circle on blank canvas (will dry)
-  console.log('3. WET-ON-DRY (Base): Red stroke that will dry completely');
-  demoStrokes.push({
-    id: 'base-red',
-    timestamp: 1000, // Applied much later (after previous strokes dry)
-    path: [{ x: 450, y: 200, pressure: 0.8, time: 0 }],
-    params: {
-      color: { r: 0.9, g: 0.2, b: 0.3 },
-      waterAmount: 0.7,
-      pigmentDensity: 0.6,
-      brushRadius: 50,
-    },
-  });
+    // Stroke 2: Blue over wet red (wet-on-wet)
+    demoStrokes.push({
+      id: 'demo-blue-2',
+      timestamp: 50,
+      path: [{ x: 230, y: 200, pressure: 0.8, time: 0 }],
+      params: {
+        color: { r: 0.2, g: 0.4, b: 0.9 },
+        waterAmount: 0.65,
+        pigmentDensity: 0.6,
+        brushRadius: 45,
+      },
+    });
 
-  // Test 4: Wet-on-Dry Layering - Green stroke over dried red
-  console.log('4. WET-ON-DRY (Layer): Green stroke over dried red → expect layering, no blend');
-  demoStrokes.push({
-    id: 'layer-green',
-    timestamp: 2000, // Applied after red is dry
-    path: [{ x: 480, y: 200, pressure: 0.8, time: 0 }],
-    params: {
-      color: { r: 0.3, g: 0.8, b: 0.4 },
-      waterAmount: 0.6,
-      pigmentDensity: 0.6,
-      brushRadius: 45,
-    },
-  });
+    // Stroke 3: Yellow circle (isolated)
+    demoStrokes.push({
+      id: 'demo-yellow-3',
+      timestamp: 1000,
+      path: [{ x: 500, y: 250, pressure: 0.8, time: 0 }],
+      params: {
+        color: { r: 0.9, g: 0.8, b: 0.2 },
+        waterAmount: 0.75,
+        pigmentDensity: 0.6,
+        brushRadius: 55,
+      },
+    });
 
-  // Test 5: Wet-on-Wet with high wetness - Purple and orange
-  console.log('5. WET-ON-WET (High wetness): Orange + Purple → extensive blending');
-  demoStrokes.push({
-    id: 'high-wet-orange',
-    timestamp: 3000,
-    path: [{ x: 700, y: 250, pressure: 0.8, time: 0 }],
-    params: {
-      color: { r: 0.95, g: 0.5, b: 0.1 },
-      waterAmount: 0.85, // Very wet
-      pigmentDensity: 0.5,
-      brushRadius: 55,
-    },
-  });
+    // Stroke 4: Green line
+    demoStrokes.push({
+      id: 'demo-green-line-4',
+      timestamp: 1500,
+      path: [
+        { x: 100, y: 450, pressure: 0.6, time: 0 },
+        { x: 250, y: 480, pressure: 0.8, time: 60 },
+        { x: 400, y: 450, pressure: 0.7, time: 120 },
+        { x: 550, y: 470, pressure: 0.6, time: 180 },
+      ],
+      params: {
+        color: { r: 0.3, g: 0.8, b: 0.4 },
+        waterAmount: 0.7,
+        pigmentDensity: 0.65,
+        brushRadius: 30,
+      },
+    });
 
-  demoStrokes.push({
-    id: 'high-wet-purple',
-    timestamp: 3100, // Very soon after orange
-    path: [{ x: 720, y: 280, pressure: 0.8, time: 0 }],
-    params: {
-      color: { r: 0.7, g: 0.2, b: 0.8 },
-      waterAmount: 0.8,
-      pigmentDensity: 0.5,
-      brushRadius: 50,
-    },
-  });
+    // Stroke 5: Purple accent
+    demoStrokes.push({
+      id: 'demo-purple-5',
+      timestamp: 2500,
+      path: [{ x: 650, y: 350, pressure: 0.85, time: 0 }],
+      params: {
+        color: { r: 0.7, g: 0.2, b: 0.8 },
+        waterAmount: 0.8,
+        pigmentDensity: 0.55,
+        brushRadius: 48,
+      },
+    });
 
-  // Test 6: Line stroke interactions
-  console.log('6. LINE INTERACTIONS: Two crossing lines, one wet-on-wet');
-  demoStrokes.push({
-    id: 'line-1',
-    timestamp: 4000,
-    path: [
-      { x: 100, y: 450, pressure: 0.7, time: 0 },
-      { x: 300, y: 500, pressure: 0.8, time: 80 },
-      { x: 500, y: 450, pressure: 0.7, time: 160 },
-    ],
-    params: {
-      color: { r: 0.2, g: 0.6, b: 0.9 },
-      waterAmount: 0.75,
-      pigmentDensity: 0.65,
-      brushRadius: 25,
-    },
-  });
+    return {
+      version: '1.0.0',
+      canvas: {
+        width: canvas.width,
+        height: canvas.height,
+      },
+      seed: paintingModel.getSeed(),
+      strokes: demoStrokes,
+    };
+  }
 
-  demoStrokes.push({
-    id: 'line-2',
-    timestamp: 4150, // Crosses while line-1 is wet
-    path: [
-      { x: 150, y: 550, pressure: 0.7, time: 0 },
-      { x: 300, y: 450, pressure: 0.8, time: 80 },
-      { x: 450, y: 550, pressure: 0.7, time: 160 },
-    ],
-    params: {
-      color: { r: 0.9, g: 0.7, b: 0.2 },
-      waterAmount: 0.7,
-      pigmentDensity: 0.65,
-      brushRadius: 25,
-    },
-  });
-
-  console.log(`\n✓ Created ${demoStrokes.length} test strokes`);
-
-  // Animation state
-  let currentStrokeIndex = 0;
-  let simulationStep = 0;
-  let maxStepsBeforeNextStroke = 100; // Simulate for this many steps before next stroke
-  let isAnimating = true;
-  let totalSimulationSteps = 0;
-
-  // Track wet-on-wet detection results
-  const detectionResults: Array<{
-    strokeId: string;
-    isWetOnWet: boolean;
-    wetnessLevel: number;
-  }> = [];
-
-  console.log('\n=== Starting Animation ===');
-  console.log('Watch for wet-on-wet blending vs wet-on-dry layering!\n');
-
-  // Animation loop
-  function animate() {
-    // Deposit next stroke if it's time
-    if (currentStrokeIndex < demoStrokes.length) {
-      const nextStroke = demoStrokes[currentStrokeIndex];
-
-      // Check if we've simulated enough OR if this is the first stroke
-      if (simulationStep >= maxStepsBeforeNextStroke || currentStrokeIndex === 0) {
-        console.log(`\n--- Depositing stroke ${currentStrokeIndex + 1}/${demoStrokes.length}: ${nextStroke.id} ---`);
-
-        const result = simulation.depositStroke(nextStroke);
-
-        // Log detection result
-        console.log(
-          `  Type: ${result.isWetOnWet ? '🌊 WET-ON-WET' : '🎨 WET-ON-DRY'} (wetness: ${result.wetnessLevel.toFixed(3)})`
-        );
-
-        detectionResults.push({
-          strokeId: nextStroke.id,
-          isWetOnWet: result.isWetOnWet,
-          wetnessLevel: result.wetnessLevel,
-        });
-
-        currentStrokeIndex++;
-        simulationStep = 0;
-
-        // Determine how many steps to run before next stroke
-        if (currentStrokeIndex < demoStrokes.length) {
-          const timeDiff = demoStrokes[currentStrokeIndex].timestamp - nextStroke.timestamp;
-          maxStepsBeforeNextStroke = Math.max(10, Math.min(timeDiff / 10, 500));
-        } else {
-          maxStepsBeforeNextStroke = 400; // Final drying phase
-        }
-      }
-    }
-
-    // Run simulation step
-    if (isAnimating) {
-      simulation.step();
-      simulationStep++;
-      totalSimulationSteps++;
-
-      // Log progress every 100 steps
-      if (totalSimulationSteps % 100 === 0) {
-        console.log(`  Simulation step: ${totalSimulationSteps}`);
-      }
-
-      // Stop after all strokes deposited and dried
-      if (currentStrokeIndex >= demoStrokes.length && simulationStep >= maxStepsBeforeNextStroke) {
-        if (isAnimating) {
-          console.log('\n=== Animation Complete ===');
-          console.log(`✓ Total simulation steps: ${totalSimulationSteps}`);
-          console.log('\n=== Wet-on-Wet Detection Summary ===');
-
-          detectionResults.forEach((result) => {
-            console.log(
-              `  ${result.strokeId}: ${result.isWetOnWet ? 'WET-ON-WET 🌊' : 'WET-ON-DRY 🎨'} (wetness: ${result.wetnessLevel.toFixed(3)})`
-            );
-          });
-
-          console.log('\n✓ Observe the differences:');
-          console.log('  - Wet-on-wet: Colors blend and mix (yellow + blue = green)');
-          console.log('  - Wet-on-dry: Colors layer (no mixing, distinct edges)');
-          console.log('  - Higher wetness = more blending');
-
-          isAnimating = false;
-        }
-      }
-    }
-
-    // Composite to screen
+  // Render the current state
+  function render() {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -259,39 +157,201 @@ try {
     gl.uniform3fv(gl.getUniformLocation(program, 'u_paperColor'), [1.0, 1.0, 1.0]);
 
     compositor.render();
-
-    // Continue animation loop
-    requestAnimationFrame(animate);
   }
 
-  // Start animation
-  console.log('Animation started - watch the canvas!');
-  console.log('Strokes will be deposited with timing to show wet-on-wet vs wet-on-dry\n');
-  animate();
+  // Update recipe info display
+  function updateRecipeInfo(recipe: Recipe) {
+    recipeInfo.textContent = `${recipe.strokes.length} strokes, seed: ${recipe.seed}, ${recipe.canvas.width}x${recipe.canvas.height}`;
+  }
 
-  // Add UI info
-  const infoDiv = document.querySelector('.info') as HTMLDivElement;
-  if (infoDiv) {
-    infoDiv.innerHTML = `
-      <strong>Phase 4: Stroke Interaction - LIVE DEMO</strong><br>
-      <span style="color: #2c5aa0;">Animation running...</span><br>
-      <small>🌊 Wet-on-wet: Blending | 🎨 Wet-on-dry: Layering</small>
-    `;
+  // Export recipe as JSON
+  exportRecipeBtn.addEventListener('click', () => {
+    if (!currentRecipe) {
+      alert('No recipe to export. Run the demo first!');
+      return;
+    }
 
-    // Update info when done
-    setTimeout(() => {
-      if (!isAnimating) {
-        const wetOnWetCount = detectionResults.filter((r) => r.isWetOnWet).length;
-        const wetOnDryCount = detectionResults.filter((r) => !r.isWetOnWet).length;
+    const json = JSON.stringify(currentRecipe, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `watercolor-recipe-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
 
-        infoDiv.innerHTML = `
-          <strong>Phase 4: Stroke Interaction - COMPLETE</strong><br>
-          <span style="color: #2a9d2a;">✓ Animation finished</span><br>
-          <small>🌊 Wet-on-wet: ${wetOnWetCount} strokes | 🎨 Wet-on-dry: ${wetOnDryCount} strokes</small>
-        `;
+    console.log('✓ Recipe exported');
+    statusText.textContent = 'Recipe exported successfully!';
+    statusText.style.color = '#2a9d2a';
+  });
+
+  // Import recipe from file
+  importRecipeBtn.addEventListener('click', () => {
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const recipe = JSON.parse(text) as Recipe;
+
+      // Validate recipe
+      if (!recipe.version || !recipe.canvas || !recipe.strokes) {
+        throw new Error('Invalid recipe format');
       }
-    }, 20000); // Check after 20 seconds
+
+      console.log('\n=== Importing Recipe ===');
+      console.log(`File: ${file.name}`);
+      console.log(`Strokes: ${recipe.strokes.length}`);
+      console.log(`Seed: ${recipe.seed}`);
+
+      // Replay the imported recipe
+      statusText.textContent = 'Replaying imported recipe...';
+      statusText.style.color = '#2c5aa0';
+
+      // Disable buttons during replay
+      exportRecipeBtn.disabled = true;
+      importRecipeBtn.disabled = true;
+      exportPNGBtn.disabled = true;
+      replayDemoBtn.disabled = true;
+
+      // Replay using animation
+      await replayRecipeAnimated(recipe);
+
+      currentRecipe = recipe;
+      updateRecipeInfo(recipe);
+
+      statusText.textContent = 'Recipe imported and replayed successfully!';
+      statusText.style.color = '#2a9d2a';
+
+      // Re-enable buttons
+      exportRecipeBtn.disabled = false;
+      importRecipeBtn.disabled = false;
+      exportPNGBtn.disabled = false;
+      replayDemoBtn.disabled = false;
+    } catch (error) {
+      console.error('Failed to import recipe:', error);
+      alert(`Failed to import recipe: ${(error as Error).message}`);
+      statusText.textContent = 'Import failed!';
+      statusText.style.color = '#c82333';
+    }
+
+    // Reset file input
+    fileInput.value = '';
+  });
+
+  // Export PNG
+  exportPNGBtn.addEventListener('click', () => {
+    // Render one more time to ensure current state
+    render();
+
+    // Convert canvas to blob
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        alert('Failed to export PNG');
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `watercolor-${Date.now()}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      console.log('✓ PNG exported');
+      statusText.textContent = 'PNG exported successfully!';
+      statusText.style.color = '#2a9d2a';
+    });
+  });
+
+  // Replay recipe with animation
+  async function replayRecipeAnimated(recipe: Recipe): Promise<void> {
+    return new Promise((resolve) => {
+      const iterator = simulation.replayRecipeStepByStep(recipe);
+      let frameCount = 0;
+
+      function animate() {
+        const result = iterator.next();
+
+        if (result.done) {
+          console.log('✓ Replay animation complete');
+          resolve();
+          return;
+        }
+
+        const state = result.value;
+
+        // Render every 5 frames for smooth animation
+        if (frameCount % 5 === 0) {
+          render();
+        }
+
+        frameCount++;
+
+        // Update status
+        if (frameCount % 20 === 0) {
+          statusText.textContent = `Replaying... stroke ${state.strokeIndex + 1}/${state.totalStrokes}, step ${state.simulationStep}`;
+        }
+
+        // Continue animation
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    });
   }
+
+  // Replay demo button
+  replayDemoBtn.addEventListener('click', async () => {
+    console.log('\n=== Replaying Demo Recipe ===');
+
+    // Create demo recipe
+    const demoRecipe = createDemoRecipe();
+    currentRecipe = demoRecipe;
+    updateRecipeInfo(demoRecipe);
+
+    statusText.textContent = 'Replaying demo...';
+    statusText.style.color = '#2c5aa0';
+
+    // Disable buttons during replay
+    exportRecipeBtn.disabled = true;
+    importRecipeBtn.disabled = true;
+    exportPNGBtn.disabled = true;
+    replayDemoBtn.disabled = true;
+
+    // Replay with animation
+    await replayRecipeAnimated(demoRecipe);
+
+    statusText.textContent = 'Demo replay complete!';
+    statusText.style.color = '#2a9d2a';
+
+    // Re-enable buttons
+    exportRecipeBtn.disabled = false;
+    importRecipeBtn.disabled = false;
+    exportPNGBtn.disabled = false;
+    replayDemoBtn.disabled = false;
+  });
+
+  // Auto-run demo on load
+  console.log('\n=== Auto-Running Demo ===');
+  statusText.textContent = 'Loading demo...';
+  statusText.style.color = '#2c5aa0';
+
+  const initialRecipe = createDemoRecipe();
+  currentRecipe = initialRecipe;
+  updateRecipeInfo(initialRecipe);
+
+  // Run initial demo
+  replayRecipeAnimated(initialRecipe).then(() => {
+    statusText.textContent = 'Demo loaded! Try exporting or importing recipes.';
+    statusText.style.color = '#2a9d2a';
+    console.log('\n✓ Initial demo complete');
+    console.log('✓ Try the Export/Import buttons!');
+  });
 } catch (error) {
   console.error('Failed to initialize:', error);
   throw error;

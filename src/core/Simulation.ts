@@ -2,8 +2,9 @@ import { WebGLContext } from './WebGLContext';
 import { PigmentBuffer } from './PigmentBuffer';
 import { WetnessBuffer } from './WetnessBuffer';
 import { VelocityBuffer } from './VelocityBuffer';
-import { Stroke } from '../types/stroke';
+import { Stroke, Recipe } from '../types/stroke';
 import { rasterizeStroke } from '../utils/rasterize';
+import { initRNG } from '../utils/random';
 
 /**
  * Main simulation orchestrator for watercolor physics
@@ -270,5 +271,137 @@ export class Simulation {
     this.wetnessBuffer.dispose();
     this.velocityBuffer.dispose();
     this.gl.deleteTexture(this.prevWetnessTexture);
+  }
+
+  /**
+   * Replay a recipe from start to finish
+   * Phase 5: Deterministic recipe replay
+   *
+   * @param recipe - The recipe to replay
+   * @param onProgress - Optional callback for progress updates (strokeIndex, totalStrokes)
+   * @returns Total simulation steps executed
+   */
+  replayRecipe(
+    recipe: Recipe,
+    onProgress?: (strokeIndex: number, totalStrokes: number) => void
+  ): number {
+    // Reset RNG with recipe seed for reproducibility
+    initRNG(recipe.seed);
+
+    // Clear all buffers to start fresh
+    this.clear();
+
+    let totalSteps = 0;
+    const strokes = recipe.strokes;
+
+    console.log(`\n=== Replaying Recipe ===`);
+    console.log(`Seed: ${recipe.seed}`);
+    console.log(`Canvas: ${recipe.canvas.width}x${recipe.canvas.height}`);
+    console.log(`Strokes: ${strokes.length}`);
+
+    // Replay each stroke in order
+    for (let i = 0; i < strokes.length; i++) {
+      const stroke = strokes[i];
+      const nextStroke = i < strokes.length - 1 ? strokes[i + 1] : null;
+
+      console.log(`\nReplaying stroke ${i + 1}/${strokes.length}: ${stroke.id}`);
+
+      // Deposit stroke
+      const result = this.depositStroke(stroke);
+      console.log(
+        `  Type: ${result.isWetOnWet ? 'WET-ON-WET' : 'WET-ON-DRY'} (wetness: ${result.wetnessLevel.toFixed(3)})`
+      );
+
+      // Simulate until next stroke or until dry
+      let stepsToRun: number;
+
+      if (nextStroke) {
+        // Calculate steps based on timestamp difference
+        const timeDiff = nextStroke.timestamp - stroke.timestamp;
+        stepsToRun = Math.max(10, Math.min(Math.floor(timeDiff / 10), 500));
+      } else {
+        // Last stroke: run until completely dry
+        stepsToRun = this.runUntilDry(1000);
+        console.log(`  Final drying: ${stepsToRun} steps`);
+        totalSteps += stepsToRun;
+        break;
+      }
+
+      // Run simulation steps
+      for (let j = 0; j < stepsToRun; j++) {
+        this.step();
+        totalSteps++;
+      }
+
+      console.log(`  Simulated ${stepsToRun} steps (total: ${totalSteps})`);
+
+      // Call progress callback
+      if (onProgress) {
+        onProgress(i + 1, strokes.length);
+      }
+    }
+
+    console.log(`\n✓ Recipe replay complete: ${totalSteps} total steps`);
+    return totalSteps;
+  }
+
+  /**
+   * Replay recipe step-by-step (for animation)
+   * Returns an iterator that yields after each stroke
+   *
+   * Usage:
+   *   const replay = simulation.replayRecipeStepByStep(recipe);
+   *   for (const state of replay) {
+   *     // render frame
+   *     await sleep(frameTime);
+   *   }
+   */
+  *replayRecipeStepByStep(recipe: Recipe): Generator<{
+    strokeIndex: number;
+    totalStrokes: number;
+    simulationStep: number;
+    isDone: boolean;
+  }> {
+    // Reset RNG with recipe seed
+    initRNG(recipe.seed);
+
+    // Clear all buffers
+    this.clear();
+
+    const strokes = recipe.strokes;
+    let totalSteps = 0;
+
+    for (let i = 0; i < strokes.length; i++) {
+      const stroke = strokes[i];
+      const nextStroke = i < strokes.length - 1 ? strokes[i + 1] : null;
+
+      // Deposit stroke
+      this.depositStroke(stroke);
+
+      // Calculate simulation steps
+      let stepsToRun: number;
+      if (nextStroke) {
+        const timeDiff = nextStroke.timestamp - stroke.timestamp;
+        stepsToRun = Math.max(10, Math.min(Math.floor(timeDiff / 10), 500));
+      } else {
+        stepsToRun = 400; // Final drying
+      }
+
+      // Run simulation steps, yielding periodically
+      for (let j = 0; j < stepsToRun; j++) {
+        this.step();
+        totalSteps++;
+
+        // Yield every few steps for animation
+        if (j % 5 === 0 || j === stepsToRun - 1) {
+          yield {
+            strokeIndex: i,
+            totalStrokes: strokes.length,
+            simulationStep: totalSteps,
+            isDone: i === strokes.length - 1 && j === stepsToRun - 1,
+          };
+        }
+      }
+    }
   }
 }

@@ -1,6 +1,6 @@
 # Watercolor Engine - Project Status
 
-## Overall Progress: 4/8 Phases Complete (50%)
+## Overall Progress: 5/8 Phases Complete (63%)
 
 ---
 
@@ -163,15 +163,57 @@
 
 ---
 
-## ⬜ Phase 5: Recipe System and Replay - PENDING
+## ✅ Phase 5: Recipe System and Replay - COMPLETE
 
-**Status:** 0% (0/3 steps)
+**Status:** 100% (3/3 steps)
+**Documentation:** PHASE5_COMPLETE.md
 
-- [ ] Step 5.1: Complete Recipe Serialization
-- [ ] Step 5.2: Recipe Replay
-- [ ] Step 5.3: Recipe Import/Export UI
+- [x] Step 5.1: Complete Recipe Serialization
+- [x] Step 5.2: Recipe Replay
+- [x] Step 5.3: Recipe Import/Export UI
 
 **Goal:** Full reproducibility through recipe save/load
+
+**Key Deliverables:**
+- Complete JSON recipe serialization
+- Deterministic recipe replay with seed control
+- UI controls for import/export
+- PNG export functionality
+- **Visual Output:** Interactive demo with 4 UI buttons and 5 test strokes
+
+**Progress Notes:**
+- Step 5.1 (COMPLETE): Recipe serialization (already in Phase 2)
+  - PaintingModel with serialize()/deserialize()
+  - Human-readable JSON with 2-space indent
+  - All stroke parameters preserved
+  - Version field for compatibility
+  - File: src/core/PaintingModel.ts (157 lines)
+
+- Step 5.2 (COMPLETE): Recipe replay
+  - replayRecipe() for batch processing
+  - replayRecipeStepByStep() generator for animation
+  - RNG reset with recipe seed
+  - Stroke timing from timestamps
+  - Wet-on-wet interactions reproduced
+  - File: src/core/Simulation.ts (updated, +133 lines)
+
+- Step 5.3 (COMPLETE): Import/Export UI
+  - Export Recipe button (JSON download)
+  - Import Recipe button (file picker)
+  - Export PNG button (canvas export)
+  - Replay Demo button
+  - Recipe metadata display
+  - Status updates with color coding
+  - Files: index.html (+44 lines), src/main.ts (359 lines, rewritten)
+
+- Visual demo (COMPLETE):
+  - 5 demo strokes with wet-on-wet blending
+  - Auto-run on page load with animation
+  - All UI buttons functional
+  - Export/import round-trip verified
+  - PNG export working
+  - Deterministic replay validated
+  - File: src/main.ts (359 lines)
 
 ---
 
@@ -218,22 +260,24 @@
 ## Statistics
 
 ### Completed
-- **Phases:** 4/8 (50%)
-- **Steps:** 17/29 (59%)
-- **Verification Checkboxes:** 54/54 Phase 1-4 items (100%)
-- **Files Created:** 29 files total
+- **Phases:** 5/8 (63%)
+- **Steps:** 20/29 (69%)
+- **Verification Checkboxes:** 66/66 Phase 1-5 items (100%)
+- **Files Created:** 30 files total
   - Phase 1: 12 files
   - Phase 2: 7 files
   - Phase 3: 7 files
-  - Phase 4: 1 file (+ 3 updated)
-  - Documentation: PHASE1_COMPLETE.md, PHASE2_COMPLETE.md, PHASE3_COMPLETE.md, PHASE4_COMPLETE.md
+  - Phase 4: 1 file
+  - Phase 5: 0 new files (+ 3 updated)
+  - Documentation: PHASE1_COMPLETE.md, PHASE2_COMPLETE.md, PHASE3_COMPLETE.md, PHASE4_COMPLETE.md, PHASE5_COMPLETE.md
 
 ### Current Build
-- **Lines of Code:** ~2,700 lines (TypeScript + GLSL)
+- **Lines of Code:** ~2,900 lines (TypeScript + GLSL + HTML)
 - **Core Classes:** 8 (WebGLContext, QuadRenderer, PingPongBuffer, PaintingModel, PigmentBuffer, WetnessBuffer, VelocityBuffer, Simulation)
 - **Utilities:** 2 (random.ts, rasterize.ts)
-- **Shaders:** 11 GLSL files (added wetOnWetDeposit.frag)
+- **Shaders:** 11 GLSL files
 - **Type Definitions:** 2 files
+- **UI:** Interactive controls (4 buttons, file input, status display)
 
 ### Technology Stack
 - Vite 6.0
@@ -246,15 +290,15 @@
 
 ## Next Milestone
 
-**Target:** Phase 5 - Recipe System and Replay
+**Target:** Phase 6 - Interactive Painting
 
-This will enable saving and loading paintings:
-- Complete recipe JSON serialization
-- Deterministic replay from recipe files
-- Recipe import/export UI
-- Full reproducibility with seed control
+This will enable interactive painting with mouse/touch:
+- Mouse/pointer input capture
+- Live stroke creation
+- Real-time simulation display
+- Undo/redo functionality
 
-**Expected Outcome:** Paintings can be saved as JSON and replayed identically
+**Expected Outcome:** Users can paint interactively with mouse or touch input
 
 ---
 
@@ -267,18 +311,19 @@ npm run dev
 ```
 
 **Current Visual Output:**
-- ✅ Stroke interaction demo (Phase 4)
-- ✅ 8 test strokes with timed deposition
-- ✅ Wet-on-wet blending: Yellow + Blue = Green
-- ✅ Wet-on-dry layering: Red + Green (no blend)
-- ✅ High-wetness blending: Orange + Purple
-- ✅ Line intersections with blending
-- ✅ Detection logging with wetness levels (0.0-1.0)
-- ✅ Summary table: 3 wet-on-wet, 5 wet-on-dry
-- ✅ Real-time physics with all Phase 3 features
-- ✅ Console logs showing detection results
+- ✅ Recipe system demo (Phase 5)
+- ✅ 5 test strokes with auto-replay on load
+- ✅ Export Recipe button (JSON download)
+- ✅ Import Recipe button (file picker)
+- ✅ Export PNG button (canvas export)
+- ✅ Replay Demo button (re-run from scratch)
+- ✅ Recipe metadata display (stroke count, seed, dimensions)
+- ✅ Status updates with color coding
+- ✅ Animated replay with progress updates
+- ✅ Deterministic replay validated (same seed = same result)
+- ✅ All Phase 3-4 features (physics, wet-on-wet blending)
 
 ---
 
 **Last Updated:** December 30, 2024
-**Current Phase:** Phase 4 Complete, Phase 5 Next
+**Current Phase:** Phase 5 Complete, Phase 6 Next
