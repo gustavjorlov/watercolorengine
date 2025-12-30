@@ -1,15 +1,12 @@
 import { WebGLContext } from './core/WebGLContext';
 import { QuadRenderer } from './core/QuadRenderer';
-import { PingPongBuffer } from './core/PingPongBuffer';
-import { PaintingModel } from './core/PaintingModel';
-import { PigmentBuffer } from './core/PigmentBuffer';
-import { XorShift128Plus, initRNG } from './utils/random';
-import { createTestStroke } from './utils/rasterize';
+import { Simulation } from './core/Simulation';
 import { Stroke } from './types/stroke';
+import { initRNG } from './utils/random';
 import passthroughVert from './shaders/passthrough.vert';
 import compositeFrag from './shaders/composite.frag';
 
-console.log('Watercolor Engine initializing...');
+console.log('Watercolor Engine - Phase 3: Water Simulation');
 
 // Get canvas element
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -24,222 +21,178 @@ try {
   const webglContext = new WebGLContext(canvas);
   const gl = webglContext.gl;
 
-  console.log('\n=== Phase 2: Basic Stroke Rendering ===\n');
+  console.log('\n=== Phase 3: Water Simulation - Animated Demo ===\n');
 
-  // ===== Step 2.1: Stroke Data Structures =====
-  console.log('=== Step 2.1: Stroke Data Structures ===');
+  // Initialize RNG
+  initRNG(42);
 
-  const model = new PaintingModel(canvas.width, canvas.height, 12345);
-  console.log('✓ PaintingModel created');
+  // Create simulation
+  const simulation = new Simulation(webglContext, canvas.width, canvas.height);
+  console.log('✓ Simulation created');
 
-  // Create test stroke
-  const testStroke: Stroke = {
-    id: 'stroke-001',
+  // Create compositor for display
+  const compositor = new QuadRenderer(webglContext);
+  compositor.setShaders(passthroughVert, compositeFrag);
+  console.log('✓ Compositor ready');
+
+  // Create test strokes that will demonstrate water simulation
+  const demoStrokes: Stroke[] = [];
+
+  // Stroke 1: Large wet stroke (lots of water = more spreading)
+  demoStrokes.push({
+    id: 'demo-wet-1',
     timestamp: 0,
     path: [
-      { x: 300, y: 300, pressure: 0.5, time: 0 },
-      { x: 400, y: 320, pressure: 0.8, time: 50 },
-      { x: 500, y: 310, pressure: 0.6, time: 100 },
+      { x: 200, y: 300, pressure: 0.8, time: 0 },
     ],
     params: {
-      color: { r: 0.8, g: 0.2, b: 0.3 },
-      waterAmount: 0.7,
+      color: { r: 0.9, g: 0.2, b: 0.3 },
+      waterAmount: 0.9,  // Very wet!
       pigmentDensity: 0.6,
-      brushRadius: 30,
-    },
-  };
-
-  model.addStroke(testStroke);
-  console.log('✓ Test stroke added to model');
-
-  // Test serialization
-  const json = model.serialize();
-  console.log('✓ Model serialized to JSON');
-
-  const deserializedModel = PaintingModel.deserialize(json);
-  console.log('✓ Model deserialized from JSON');
-  console.log(`  - Strokes: ${deserializedModel.getStrokeCount()}`);
-  console.log(`  - Canvas: ${deserializedModel.getCanvas().width}x${deserializedModel.getCanvas().height}`);
-
-  // ===== Step 2.2: Random Number Generator =====
-  console.log('\n=== Step 2.2: Seedable RNG ===');
-
-  const rng = initRNG(42);
-  console.log('✓ Global RNG initialized with seed 42');
-
-  // Test deterministic behavior
-  const rng1 = new XorShift128Plus(1000);
-  const rng2 = new XorShift128Plus(1000);
-  const seq1 = Array.from({ length: 10 }, () => rng1.random());
-  const seq2 = Array.from({ length: 10 }, () => rng2.random());
-  const identical = seq1.every((v, i) => v === seq2[i]);
-  console.log('✓ Same seed produces identical sequences:', identical);
-
-  // Test range
-  const rangeVals = Array.from({ length: 100 }, () => rng.randomRange(5, 10));
-  const inRange = rangeVals.every(v => v >= 5 && v < 10);
-  console.log('✓ randomRange(5, 10) produces values in [5, 10):', inRange);
-
-  // ===== Step 2.3: Stroke Rasterization =====
-  console.log('\n=== Step 2.3: Stroke Rasterization ===');
-  console.log('✓ Rasterization functions available');
-
-  // ===== Step 2.4: Pigment Buffer =====
-  console.log('\n=== Step 2.4: Pigment Buffer ===');
-
-  const pigmentBuffer = new PigmentBuffer(webglContext, canvas.width, canvas.height);
-  console.log('✓ PigmentBuffer created');
-
-  // Create interesting test patterns
-  const strokes: Stroke[] = [];
-
-  // 1. Curved stroke with varying pressure (red)
-  strokes.push({
-    id: 'stroke-curved',
-    timestamp: 0,
-    path: [
-      { x: 100, y: 100, pressure: 0.3, time: 0 },
-      { x: 150, y: 120, pressure: 0.6, time: 30 },
-      { x: 200, y: 150, pressure: 0.9, time: 60 },
-      { x: 250, y: 140, pressure: 0.7, time: 90 },
-      { x: 300, y: 120, pressure: 0.4, time: 120 },
-    ],
-    params: {
-      color: { r: 0.85, g: 0.15, b: 0.2 },
-      waterAmount: 0.7,
-      pigmentDensity: 0.6,
-      brushRadius: 25,
+      brushRadius: 60,
     },
   });
 
-  // 2. Diagonal stroke (blue)
-  strokes.push({
-    id: 'stroke-diagonal',
+  // Stroke 2: Medium wetness
+  demoStrokes.push({
+    id: 'demo-wet-2',
     timestamp: 100,
     path: [
-      { x: 150, y: 250, pressure: 0.8, time: 0 },
-      { x: 250, y: 350, pressure: 0.8, time: 50 },
-      { x: 350, y: 450, pressure: 0.8, time: 100 },
+      { x: 500, y: 300, pressure: 0.8, time: 0 },
     ],
     params: {
-      color: { r: 0.2, g: 0.4, b: 0.9 },
-      waterAmount: 0.6,
+      color: { r: 0.2, g: 0.5, b: 0.9 },
+      waterAmount: 0.6,  // Medium wet
       pigmentDensity: 0.7,
+      brushRadius: 50,
+    },
+  });
+
+  // Stroke 3: Line with varying pressure (shows flow along path)
+  demoStrokes.push({
+    id: 'demo-line',
+    timestamp: 200,
+    path: [
+      { x: 100, y: 550, pressure: 0.6, time: 0 },
+      { x: 200, y: 560, pressure: 0.8, time: 40 },
+      { x: 300, y: 555, pressure: 1.0, time: 80 },
+      { x: 400, y: 560, pressure: 0.7, time: 120 },
+      { x: 500, y: 550, pressure: 0.5, time: 160 },
+    ],
+    params: {
+      color: { r: 0.8, g: 0.6, b: 0.2 },
+      waterAmount: 0.7,
+      pigmentDensity: 0.65,
       brushRadius: 30,
     },
   });
 
-  // 3. Overlapping circles showing accumulation (yellow/orange)
-  strokes.push(createTestStroke(500, 200, 50, { r: 0.95, g: 0.7, b: 0.1 }));
-  strokes.push(createTestStroke(530, 220, 45, { r: 0.95, g: 0.5, b: 0.05 }));
-
-  // 4. Thin delicate stroke (purple)
-  strokes.push({
-    id: 'stroke-thin',
-    timestamp: 200,
-    path: [
-      { x: 400, y: 100, pressure: 0.5, time: 0 },
-      { x: 420, y: 140, pressure: 0.6, time: 20 },
-      { x: 450, y: 180, pressure: 0.7, time: 40 },
-      { x: 490, y: 200, pressure: 0.5, time: 60 },
-    ],
-    params: {
-      color: { r: 0.6, g: 0.2, b: 0.7 },
-      waterAmount: 0.5,
-      pigmentDensity: 0.5,
-      brushRadius: 15,
-    },
-  });
-
-  // 5. Horizontal stroke with pressure variation (green)
-  strokes.push({
-    id: 'stroke-horizontal',
+  // Stroke 4: Small dry stroke (minimal spreading, shows edge darkening)
+  demoStrokes.push({
+    id: 'demo-dry',
     timestamp: 300,
     path: [
-      { x: 100, y: 500, pressure: 0.4, time: 0 },
-      { x: 200, y: 505, pressure: 0.8, time: 40 },
-      { x: 300, y: 510, pressure: 1.0, time: 80 },
-      { x: 400, y: 505, pressure: 0.6, time: 120 },
-      { x: 500, y: 500, pressure: 0.3, time: 160 },
+      { x: 750, y: 200, pressure: 0.9, time: 0 },
     ],
     params: {
-      color: { r: 0.2, g: 0.7, b: 0.3 },
-      waterAmount: 0.6,
-      pigmentDensity: 0.65,
-      brushRadius: 20,
-    },
-  });
-
-  // 6. Large splatter effect (teal)
-  strokes.push(createTestStroke(700, 400, 60, { r: 0.1, g: 0.6, b: 0.6 }));
-
-  // 7. Small detailed stroke (dark red)
-  strokes.push({
-    id: 'stroke-detail',
-    timestamp: 400,
-    path: [
-      { x: 650, y: 150, pressure: 0.9, time: 0 },
-      { x: 670, y: 160, pressure: 0.9, time: 15 },
-      { x: 690, y: 155, pressure: 0.9, time: 30 },
-    ],
-    params: {
-      color: { r: 0.5, g: 0.1, b: 0.1 },
-      waterAmount: 0.4,
+      color: { r: 0.6, g: 0.2, b: 0.8 },
+      waterAmount: 0.4,  // Less wet = less spreading
       pigmentDensity: 0.8,
-      brushRadius: 12,
+      brushRadius: 35,
     },
   });
 
   // Deposit all strokes
-  for (const stroke of strokes) {
-    pigmentBuffer.depositStroke(stroke);
+  console.log('\n=== Depositing Strokes ===');
+  for (const stroke of demoStrokes) {
+    simulation.depositStroke(stroke);
+    console.log(`✓ Deposited stroke: ${stroke.id}`);
   }
-  console.log(`✓ Deposited ${strokes.length} test strokes with various patterns`);
 
-  // ===== Step 2.5: Compositing =====
-  console.log('\n=== Step 2.5: Compositing to Screen ===');
+  console.log(`\n✓ ${demoStrokes.length} strokes deposited`);
+  console.log('\n=== Starting Animation ===');
+  console.log('Watch the watercolor spread and dry!');
+  console.log('- High water strokes spread more');
+  console.log('- Pigment flows with water');
+  console.log('- Edges darken as water dries (cauliflower effect)');
 
-  const compositeRenderer = new QuadRenderer(webglContext);
-  compositeRenderer.setShaders(passthroughVert, compositeFrag);
-  console.log('✓ Composite shader compiled and linked');
+  // Animation state
+  let simulationStep = 0;
+  const maxSteps = 300;  // Run for 300 steps
+  let isAnimating = true;
 
-  // Set up compositing
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  gl.clearColor(1, 1, 1, 1);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+  // Animation loop
+  function animate() {
+    if (isAnimating && simulationStep < maxSteps) {
+      // Run simulation step
+      simulation.step();
+      simulationStep++;
 
-  // Composite pigment buffer to screen
-  const program = compositeRenderer.getProgram()!;
-  gl.useProgram(program);
+      // Log progress every 50 steps
+      if (simulationStep % 50 === 0) {
+        console.log(`Simulation step: ${simulationStep}/${maxSteps}`);
+      }
+    }
 
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, pigmentBuffer.getTexture());
-  gl.uniform1i(gl.getUniformLocation(program, 'u_pigment'), 0);
-  gl.uniform3fv(gl.getUniformLocation(program, 'u_paperColor'), [1.0, 1.0, 1.0]);
+    // Composite to screen
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(1, 1, 1, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
 
-  compositeRenderer.render();
-  console.log('✓ Composited pigment buffer to screen');
+    const program = compositor.getProgram()!;
+    gl.useProgram(program);
 
-  console.log('\n=== Phase 2: Basic Stroke Rendering - COMPLETE ===');
-  console.log('✓ Step 2.1: Stroke data structures');
-  console.log('✓ Step 2.2: Seedable RNG (xorshift128+)');
-  console.log('✓ Step 2.3: CPU stroke rasterization');
-  console.log('✓ Step 2.4: Pigment buffer with blending');
-  console.log('✓ Step 2.5: Compositing to screen');
-  console.log('\n🎨 Visual Test Patterns:');
-  console.log('  1. Red curved stroke with varying pressure (top-left)');
-  console.log('  2. Blue diagonal stroke (left-center)');
-  console.log('  3. Yellow/orange overlapping circles (top-center)');
-  console.log('  4. Purple thin delicate stroke (upper-center)');
-  console.log('  5. Green horizontal stroke with pressure variation (bottom)');
-  console.log('  6. Teal large splatter (right-center)');
-  console.log('  7. Dark red small detailed stroke (top-right)');
-  console.log('\n✓ Tests demonstrate:');
-  console.log('  - Multi-point strokes with smooth interpolation');
-  console.log('  - Pressure variation along paths');
-  console.log('  - Overlapping strokes with accumulation');
-  console.log('  - Different brush sizes and colors');
-  console.log('  - Circular splat falloff');
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, simulation.pigmentBuffer.getTexture());
+    gl.uniform1i(gl.getUniformLocation(program, 'u_pigment'), 0);
+    gl.uniform3fv(gl.getUniformLocation(program, 'u_paperColor'), [1.0, 1.0, 1.0]);
+
+    compositor.render();
+
+    // Check if simulation should stop
+    if (simulationStep >= maxSteps) {
+      if (isAnimating) {
+        console.log('\n=== Animation Complete ===');
+        console.log(`✓ Ran ${simulationStep} simulation steps`);
+        console.log('✓ Watercolor has dried');
+        console.log('\nObserve:');
+        console.log('  - Strokes have spread from their original positions');
+        console.log('  - High-water strokes spread more than low-water strokes');
+        console.log('  - Dark edges around dried areas (cauliflower effect)');
+        console.log('  - Pigment concentrated at drying boundaries');
+        isAnimating = false;
+      }
+    }
+
+    // Continue animation loop
+    requestAnimationFrame(animate);
+  }
+
+  // Start animation
+  console.log('Animation started - watch the canvas!');
+  console.log('Strokes will spread and dry over ~5 seconds');
+  animate();
+
+  // Add UI info
+  const infoDiv = document.querySelector('.info') as HTMLDivElement;
+  if (infoDiv) {
+    infoDiv.innerHTML = `
+      <strong>Phase 3: Water Simulation - LIVE DEMO</strong><br>
+      <span style="color: #2c5aa0;">Animation running...</span><br>
+      <small>Watch: Water spreading → Pigment flowing → Edge darkening → Drying</small>
+    `;
+
+    // Update info when done
+    setTimeout(() => {
+      if (simulationStep >= maxSteps) {
+        infoDiv.innerHTML = `
+          <strong>Phase 3: Water Simulation - COMPLETE</strong><br>
+          <span style="color: #2a9d2a;">✓ Animation finished (${maxSteps} steps)</span><br>
+          <small>Features: Diffusion, Advection, Edge Darkening, Drying</small>
+        `;
+      }
+    }, maxSteps * 16.67 + 500); // Approximate time based on 60fps
+  }
 
 } catch (error) {
   console.error('Failed to initialize:', error);

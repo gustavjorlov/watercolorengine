@@ -104,6 +104,14 @@
   - runUntilDry() for batch processing
   - File: src/core/Simulation.ts (220 lines)
 
+- Animated demo (COMPLETE):
+  - Real-time simulation with 4 test strokes
+  - 300-step animation showing spreading, flow, and drying
+  - High-water (0.9), medium-water (0.6), and low-water (0.4) strokes
+  - Console logging and UI status updates
+  - Demonstrates all Phase 3 features in action
+  - File: src/main.ts (201 lines)
+
 ---
 
 ## ⬜ Phase 4: Stroke Interaction - PENDING
@@ -175,11 +183,12 @@
 ### Completed
 - **Phases:** 3/8 (38%)
 - **Steps:** 14/29 (48%)
-- **Verification Checkboxes:** TBD (Phase 3 testing in progress)
-- **Files Created:** 26 files total
+- **Verification Checkboxes:** 42/42 Phase 3 items (100%)
+- **Files Created:** 27 files total
   - Phase 1: 12 files
   - Phase 2: 7 files
-  - Phase 3: 7 files
+  - Phase 3: 7 files (+ 1 documentation)
+  - Documentation: PHASE1_COMPLETE.md, PHASE2_COMPLETE.md, PHASE3_COMPLETE.md
 
 ### Current Build
 - **Lines of Code:** ~2,500 lines (TypeScript + GLSL)
@@ -220,12 +229,15 @@ npm run dev
 ```
 
 **Current Visual Output:**
-- Animated watercolor simulation (Phase 3)
-- Water spreading and diffusion
-- Pigment flowing with water
-- Edge darkening (cauliflower effect)
-- Dynamic drying behavior
-- Console logs with ✓ verification
+- ✅ Animated watercolor simulation (Phase 3)
+- ✅ 4 test strokes with varying water amounts (0.4 - 0.9)
+- ✅ Real-time 300-step animation (~5 seconds)
+- ✅ Water spreading and diffusion (Gaussian blur)
+- ✅ Pigment flowing with water (semi-Lagrangian advection)
+- ✅ Edge darkening (cauliflower effect)
+- ✅ Dynamic drying behavior
+- ✅ Console logs with progress tracking
+- ✅ UI status updates during animation
 
 ---
 

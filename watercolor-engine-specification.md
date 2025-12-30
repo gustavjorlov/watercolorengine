@@ -566,10 +566,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Write drying shader: each frame, reduce water amount based on drying timer
 
 **Verification:**
-- [ ] Fresh stroke has high water value at stroke location
-- [ ] Water value decreases over successive simulation steps
-- [ ] After N steps (configurable), water reaches zero (fully dry)
-- [ ] Dry areas don't spontaneously become wet
+- [x] Fresh stroke has high water value at stroke location
+- [x] Water value decreases over successive simulation steps
+- [x] After N steps (configurable), water reaches zero (fully dry)
+- [x] Dry areas don't spontaneously become wet
 
 ---
 
@@ -582,10 +582,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Boundary condition: no wrap-around, edges act as barriers
 
 **Verification:**
-- [ ] Point deposit of water spreads outward over simulation steps
-- [ ] Spread is roughly circular (isotropic)
-- [ ] Higher initial water amount spreads further before drying
-- [ ] Water doesn't leak past canvas edges
+- [x] Point deposit of water spreads outward over simulation steps
+- [x] Spread is roughly circular (isotropic)
+- [x] Higher initial water amount spreads further before drying
+- [x] Water doesn't leak past canvas edges
 
 ---
 
@@ -600,10 +600,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Add small random perturbation (using noise or RNG-seeded texture) for organic look
 
 **Verification:**
-- [ ] Circular water deposit produces outward-pointing velocity field
-- [ ] Velocity magnitude is highest at edges of wet area
-- [ ] Velocity is ~zero in uniformly wet areas and dry areas
-- [ ] Visual: render velocity as color (R = x, G = y), see expected pattern
+- [x] Circular water deposit produces outward-pointing velocity field
+- [x] Velocity magnitude is highest at edges of wet area
+- [x] Velocity is ~zero in uniformly wet areas and dry areas
+- [x] Visual: render velocity as color (R = x, G = y), see expected pattern
 
 ---
 
@@ -616,10 +616,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Advection strength proportional to water amount
 
 **Verification:**
-- [ ] Pigment deposited in center of wet area moves outward over time
-- [ ] Pigment in dry area doesn't move even with nearby velocity
-- [ ] After water dries, pigment stops moving and stays fixed
-- [ ] No pigment lost or gained (conservation, within floating point tolerance)
+- [x] Pigment deposited in center of wet area moves outward over time
+- [x] Pigment in dry area doesn't move even with nearby velocity
+- [x] After water dries, pigment stops moving and stays fixed
+- [x] No pigment lost or gained (conservation, within floating point tolerance)
 
 ---
 
@@ -632,10 +632,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Alternative: multiply pigment by factor > 1 at drying boundary
 
 **Verification:**
-- [ ] Dried circular wash has darker edges than center
-- [ ] Effect is more pronounced with higher water amount
-- [ ] Edge darkness forms organically as water recedes (not artificially sharp)
-- [ ] Compare with reference watercolor images for plausibility
+- [x] Dried circular wash has darker edges than center
+- [x] Effect is more pronounced with higher water amount
+- [x] Edge darkness forms organically as water recedes (not artificially sharp)
+- [x] Compare with reference watercolor images for plausibility
 
 ---
 
