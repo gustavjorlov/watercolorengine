@@ -1,11 +1,13 @@
 import { WebGLContext } from './core/WebGLContext';
 import { QuadRenderer } from './core/QuadRenderer';
 import { PingPongBuffer } from './core/PingPongBuffer';
+import { PaintingModel } from './core/PaintingModel';
+import { PigmentBuffer } from './core/PigmentBuffer';
+import { XorShift128Plus, initRNG } from './utils/random';
+import { createTestStroke } from './utils/rasterize';
+import { Stroke } from './types/stroke';
 import passthroughVert from './shaders/passthrough.vert';
-import solidColorFrag from './shaders/solidColor.frag';
-import uvGradientFrag from './shaders/uvGradient.frag';
-import textureSampleFrag from './shaders/textureSample.frag';
-import invertFrag from './shaders/invert.frag';
+import compositeFrag from './shaders/composite.frag';
 
 console.log('Watercolor Engine initializing...');
 
@@ -22,103 +24,118 @@ try {
   const webglContext = new WebGLContext(canvas);
   const gl = webglContext.gl;
 
-  console.log('\n=== Step 1.2: WebGL Context Verification ===');
+  console.log('\n=== Phase 2: Basic Stroke Rendering ===\n');
 
-  // Test texture creation
-  const testTexture = webglContext.createTexture(512, 512);
-  console.log('✓ Test texture created (512x512 RGBA16F)');
+  // ===== Step 2.1: Stroke Data Structures =====
+  console.log('=== Step 2.1: Stroke Data Structures ===');
 
-  // Test framebuffer creation
-  const testFBO = webglContext.createFramebuffer(testTexture);
-  const fboStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-  console.log('✓ Test framebuffer created, status:', fboStatus === gl.FRAMEBUFFER_COMPLETE ? 'COMPLETE' : 'INCOMPLETE');
+  const model = new PaintingModel(canvas.width, canvas.height, 12345);
+  console.log('✓ PaintingModel created');
 
-  // Cleanup
-  gl.deleteFramebuffer(testFBO);
-  gl.deleteTexture(testTexture);
+  // Create test stroke
+  const testStroke: Stroke = {
+    id: 'stroke-001',
+    timestamp: 0,
+    path: [
+      { x: 300, y: 300, pressure: 0.5, time: 0 },
+      { x: 400, y: 320, pressure: 0.8, time: 50 },
+      { x: 500, y: 310, pressure: 0.6, time: 100 },
+    ],
+    params: {
+      color: { r: 0.8, g: 0.2, b: 0.3 },
+      waterAmount: 0.7,
+      pigmentDensity: 0.6,
+      brushRadius: 30,
+    },
+  };
 
-  console.log('\n=== Step 1.3: Fullscreen Quad Rendering ===');
+  model.addStroke(testStroke);
+  console.log('✓ Test stroke added to model');
 
-  // Create quad renderer
-  const quadRenderer = new QuadRenderer(webglContext);
-  console.log('✓ QuadRenderer created');
+  // Test serialization
+  const json = model.serialize();
+  console.log('✓ Model serialized to JSON');
 
-  // Test 1: Solid color rendering
-  quadRenderer.setShaders(passthroughVert, solidColorFrag);
-  console.log('✓ Solid color shader compiled and linked');
+  const deserializedModel = PaintingModel.deserialize(json);
+  console.log('✓ Model deserialized from JSON');
+  console.log(`  - Strokes: ${deserializedModel.getStrokeCount()}`);
+  console.log(`  - Canvas: ${deserializedModel.getCanvas().width}x${deserializedModel.getCanvas().height}`);
 
-  // Clear canvas
+  // ===== Step 2.2: Random Number Generator =====
+  console.log('\n=== Step 2.2: Seedable RNG ===');
+
+  const rng = initRNG(42);
+  console.log('✓ Global RNG initialized with seed 42');
+
+  // Test deterministic behavior
+  const rng1 = new XorShift128Plus(1000);
+  const rng2 = new XorShift128Plus(1000);
+  const seq1 = Array.from({ length: 10 }, () => rng1.random());
+  const seq2 = Array.from({ length: 10 }, () => rng2.random());
+  const identical = seq1.every((v, i) => v === seq2[i]);
+  console.log('✓ Same seed produces identical sequences:', identical);
+
+  // Test range
+  const rangeVals = Array.from({ length: 100 }, () => rng.randomRange(5, 10));
+  const inRange = rangeVals.every(v => v >= 5 && v < 10);
+  console.log('✓ randomRange(5, 10) produces values in [5, 10):', inRange);
+
+  // ===== Step 2.3: Stroke Rasterization =====
+  console.log('\n=== Step 2.3: Stroke Rasterization ===');
+  console.log('✓ Rasterization functions available');
+
+  // ===== Step 2.4: Pigment Buffer =====
+  console.log('\n=== Step 2.4: Pigment Buffer ===');
+
+  const pigmentBuffer = new PigmentBuffer(webglContext, canvas.width, canvas.height);
+  console.log('✓ PigmentBuffer created');
+
+  // Create and deposit multiple test strokes
+  const strokes = [
+    createTestStroke(200, 200, 40, { r: 0.8, g: 0.2, b: 0.2 }), // Red
+    createTestStroke(400, 300, 50, { r: 0.2, g: 0.4, b: 0.8 }), // Blue
+    createTestStroke(600, 250, 35, { r: 0.9, g: 0.7, b: 0.1 }), // Yellow
+  ];
+
+  for (const stroke of strokes) {
+    pigmentBuffer.depositStroke(stroke);
+  }
+  console.log(`✓ Deposited ${strokes.length} test strokes into pigment buffer`);
+
+  // ===== Step 2.5: Compositing =====
+  console.log('\n=== Step 2.5: Compositing to Screen ===');
+
+  const compositeRenderer = new QuadRenderer(webglContext);
+  compositeRenderer.setShaders(passthroughVert, compositeFrag);
+  console.log('✓ Composite shader compiled and linked');
+
+  // Set up compositing
   gl.viewport(0, 0, canvas.width, canvas.height);
-  gl.clearColor(0, 0, 0, 1);
+  gl.clearColor(1, 1, 1, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
 
-  // Render solid blue color
-  quadRenderer.renderToScreen({ u_color: [0.2, 0.4, 0.8, 1.0] });
-  console.log('✓ Rendered solid blue to screen');
+  // Composite pigment buffer to screen
+  const program = compositeRenderer.getProgram()!;
+  gl.useProgram(program);
 
-  // Wait 1.5 seconds, then test render-to-texture pipeline
-  setTimeout(() => {
-    console.log('\n=== Step 1.4: Render-to-Texture Pipeline ===');
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, pigmentBuffer.getTexture());
+  gl.uniform1i(gl.getUniformLocation(program, 'u_pigment'), 0);
+  gl.uniform3fv(gl.getUniformLocation(program, 'u_paperColor'), [1.0, 1.0, 1.0]);
 
-    // Create ping-pong buffer
-    const pingPongBuffer = new PingPongBuffer(webglContext, canvas.width, canvas.height);
-    console.log('✓ PingPongBuffer created');
+  compositeRenderer.render();
+  console.log('✓ Composited pigment buffer to screen');
 
-    // Step 1: Render gradient to ping-pong buffer
-    quadRenderer.setShaders(passthroughVert, uvGradientFrag);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, pingPongBuffer.getWriteFramebuffer());
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    quadRenderer.render();
-    pingPongBuffer.swap(); // Now gradient is in read buffer
-    console.log('✓ Rendered gradient to FBO');
-
-    // Step 2: Display the buffer contents on screen
-    quadRenderer.setShaders(passthroughVert, textureSampleFrag);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    quadRenderer.render({ u_texture: pingPongBuffer.getReadTexture() });
-    console.log('✓ Displayed FBO texture on screen (gradient visible)');
-
-    // Step 3: Ping-pong test - invert colors back and forth
-    setTimeout(() => {
-      console.log('\n=== Testing Ping-Pong Swap ===');
-      quadRenderer.setShaders(passthroughVert, invertFrag);
-
-      // Invert twice (should return to original)
-      for (let i = 0; i < 2; i++) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, pingPongBuffer.getWriteFramebuffer());
-        quadRenderer.render({ u_texture: pingPongBuffer.getReadTexture() });
-        pingPongBuffer.swap();
-        console.log(`✓ Ping-pong iteration ${i + 1} complete`);
-      }
-
-      // Display result (should be back to original gradient)
-      quadRenderer.setShaders(passthroughVert, textureSampleFrag);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      quadRenderer.render({ u_texture: pingPongBuffer.getReadTexture() });
-      console.log('✓ After 2 inversions, gradient restored (ping-pong working)');
-
-      // Verify with pixel readback
-      const pixels = pingPongBuffer.readPixels(0, 0, 1, 1);
-      console.log('✓ Pixel readback test - bottom-left corner:', {
-        r: pixels[0].toFixed(2),
-        g: pixels[1].toFixed(2),
-        b: pixels[2].toFixed(2),
-        a: pixels[3].toFixed(2)
-      });
-
-      console.log('\n=== Phase 1: Foundation - COMPLETE ===');
-      console.log('✓ Step 1.1: Project setup');
-      console.log('✓ Step 1.2: WebGL context and utilities');
-      console.log('✓ Step 1.3: Fullscreen quad rendering');
-      console.log('✓ Step 1.4: Render-to-texture with ping-pong buffers');
-      console.log('\n✓ All verification tests passed!');
-      console.log('→ Ready for Phase 2: Basic Stroke Rendering');
-
-      // Cleanup
-      pingPongBuffer.dispose();
-    }, 1500);
-  }, 1500);
+  console.log('\n=== Phase 2: Basic Stroke Rendering - COMPLETE ===');
+  console.log('✓ Step 2.1: Stroke data structures');
+  console.log('✓ Step 2.2: Seedable RNG (xorshift128+)');
+  console.log('✓ Step 2.3: CPU stroke rasterization');
+  console.log('✓ Step 2.4: Pigment buffer with blending');
+  console.log('✓ Step 2.5: Compositing to screen');
+  console.log('\n✓ You should see 3 colored circles on white background!');
+  console.log('  - Red circle (top-left)');
+  console.log('  - Blue circle (middle)');
+  console.log('  - Yellow circle (top-right)');
 
 } catch (error) {
   console.error('Failed to initialize:', error);

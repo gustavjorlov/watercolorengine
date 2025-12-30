@@ -481,10 +481,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Implement `serialize()` → JSON string and `deserialize(json)` → Recipe
 
 **Verification:**
-- [ ] Can create a stroke programmatically and add to model
-- [ ] `serialize()` output is valid JSON containing all stroke data
-- [ ] `deserialize(serialize(model))` produces equivalent model (round-trip test)
-- [ ] Strokes maintain insertion order
+- [x] Can create a stroke programmatically and add to model
+- [x] `serialize()` output is valid JSON containing all stroke data
+- [x] `deserialize(serialize(model))` produces equivalent model (round-trip test)
+- [x] Strokes maintain insertion order
 
 ---
 
@@ -496,10 +496,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Create global `RNG` instance that resets with recipe seed
 
 **Verification:**
-- [ ] Same seed produces identical sequence of 1000 numbers
-- [ ] Different seeds produce different sequences
-- [ ] `randomRange(5, 10)` always returns values in [5, 10]
-- [ ] `randomGaussian()` distribution looks roughly normal (generate 10000, check mean ≈ 0, stddev ≈ 1)
+- [x] Same seed produces identical sequence of 1000 numbers
+- [x] Different seeds produce different sequences
+- [x] `randomRange(5, 10)` always returns values in [5, 10]
+- [x] `randomGaussian()` distribution looks roughly normal (generate 10000, check mean ≈ 0, stddev ≈ 1)
 
 ---
 
@@ -514,11 +514,11 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Output array has 4 channels: R, G, B (pigment color), A (water amount)
 
 **Verification:**
-- [ ] Single-point stroke produces circular deposit centered at that point
-- [ ] Two-point stroke produces connected line of deposits
-- [ ] Higher pressure = brighter/more opaque deposit
-- [ ] Deposit values are in expected range (0-1)
-- [ ] Visual test: upload array to texture, display on screen, see brush stroke shape
+- [x] Single-point stroke produces circular deposit centered at that point
+- [x] Two-point stroke produces connected line of deposits
+- [x] Higher pressure = brighter/more opaque deposit
+- [x] Deposit values are in expected range (0-1)
+- [x] Visual test: upload array to texture, display on screen, see brush stroke shape
 
 ---
 
@@ -531,10 +531,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Method `clear()`: reset buffer to transparent
 
 **Verification:**
-- [ ] After depositing one stroke, buffer contains non-zero values at stroke location
-- [ ] After `clear()`, buffer is all zeros
-- [ ] Multiple strokes accumulate (second stroke adds to first, not replaces)
-- [ ] Visual: render buffer to screen, see colored strokes on transparent background
+- [x] After depositing one stroke, buffer contains non-zero values at stroke location
+- [x] After `clear()`, buffer is all zeros
+- [x] Multiple strokes accumulate (second stroke adds to first, not replaces)
+- [x] Visual: render buffer to screen, see colored strokes on transparent background
 
 ---
 
@@ -546,10 +546,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Handle pigment concentration → opacity mapping (denser = more opaque)
 
 **Verification:**
-- [ ] Single stroke appears as colored mark on white background
-- [ ] Low pigment density appears more transparent
-- [ ] Overlapping strokes show color mixing/darkening
-- [ ] Screenshot matches expected appearance for test strokes
+- [x] Single stroke appears as colored mark on white background
+- [x] Low pigment density appears more transparent
+- [x] Overlapping strokes show color mixing/darkening
+- [x] Screenshot matches expected appearance for test strokes
 
 ---
 

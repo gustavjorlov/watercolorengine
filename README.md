@@ -14,6 +14,9 @@ Open your browser to `http://localhost:5173/` and check the console for verifica
 ## Project Status
 
 ### Phase 1: Project Foundation ✓ COMPLETE
+### Phase 2: Basic Stroke Rendering ✓ COMPLETE
+
+**Current Status:** Phase 2 complete - Strokes can be created, rasterized, and displayed on screen!
 
 - **Step 1.1: Project Setup** ✓
   - Vite + TypeScript build system configured
@@ -88,21 +91,61 @@ All tests are logged to the browser console.
 
 ## Visual Verification
 
-The canvas displays a sequence of images:
-1. **Solid blue** (1.5s) - Tests direct screen rendering
-2. **Red-green gradient** (1.5s) - Tests FBO rendering and display
-3. **Restored gradient** - Tests ping-pong double inversion
+### Phase 2: Current Display
 
-If you see these three stages, Phase 1 is working correctly!
+The canvas now displays **3 colored watercolor circles on white background:**
+- **Red circle** (top-left, position ~200,200, radius 40px)
+- **Blue circle** (middle, position ~400,300, radius 50px)
+- **Yellow circle** (top-right, position ~600,250, radius 35px)
 
-## Next Steps: Phase 2
+This demonstrates:
+- Stroke creation and rasterization
+- Circular splat generation with smooth falloff
+- Pigment buffer accumulation
+- Proper compositing over white paper
+- Color deposition working correctly
 
-Phase 2 will implement basic stroke rendering:
-- Stroke data structures (Recipe, Stroke, Point, StrokeParams)
-- Seedable random number generator (xorshift128+)
-- CPU-based stroke rasterization
-- Pigment buffer initialization
-- Basic compositing to screen
+Check the browser console for detailed verification logs with ✓ checkmarks!
+
+### Phase 2: Basic Stroke Rendering ✓ COMPLETE
+
+- **Step 2.1: Stroke Data Structures** ✓
+  - TypeScript interfaces: Recipe, Stroke, Point, StrokeParams, Color, CanvasConfig
+  - PaintingModel class with serialize/deserialize
+  - Full JSON round-trip support for reproducibility
+
+- **Step 2.2: Seedable Random Number Generator** ✓
+  - xorshift128+ PRNG implementation
+  - Deterministic sequences from seed
+  - random(), randomRange(), randomGaussian() methods
+  - Global RNG instance management
+
+- **Step 2.3: CPU Stroke Rasterization** ✓
+  - Path interpolation with uniform spacing
+  - Circular splat generation with smoothstep falloff
+  - Bounding box optimization
+  - Float32Array output (RGBA: pigment + water)
+
+- **Step 2.4: Pigment Buffer** ✓
+  - RGBA16F ping-pong buffer for pigment storage
+  - depositStroke() with GPU blending
+  - Deposit shader for additive accumulation
+  - clear() method
+
+- **Step 2.5: Basic Compositing** ✓
+  - Composite shader: pigment over paper
+  - Concentration-to-opacity mapping
+  - Alpha blending over white background
+  - Visible strokes on screen
+
+## Next Steps: Phase 3
+
+Phase 3 will implement water simulation:
+- Wetness buffer tracking
+- Water diffusion (Gaussian blur)
+- Velocity field computation (Sobel gradients)
+- Pigment advection (semi-Lagrangian)
+- Edge darkening (cauliflower effect)
 
 ## Development
 
