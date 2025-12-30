@@ -1,0 +1,10 @@
+#version 300 es
+precision highp float;
+
+in vec2 v_uv;
+out vec4 fragColor;
+
+void main() {
+  // Display UV coordinates as red-green gradient
+  fragColor = vec4(v_uv, 0.0, 1.0);
+}

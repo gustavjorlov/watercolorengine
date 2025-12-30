@@ -1,5 +1,18 @@
 # Watercolor Engine - Technical Reference
 
+## Implementation Progress Tracking
+
+**IMPORTANT:** As each implementation step is completed, check off the verification boxes in `watercolor-engine-specification.md`. This provides a clear visual record of progress through the implementation plan.
+
+Example:
+```markdown
+- [ ] Verification item  →  - [x] Verification item
+```
+
+After completing each phase/step, update the checkboxes to track what has been verified and tested.
+
+---
+
 ## System Architecture
 
 ### High-Level Overview

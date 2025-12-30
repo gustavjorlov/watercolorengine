@@ -414,9 +414,9 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Create basic HTML with a canvas element
 
 **Verification:**
-- [ ] `npm run dev` starts dev server without errors
-- [ ] Canvas element visible in browser at specified dimensions
-- [ ] Can import a `.glsl` file and log its contents to console
+- [x] `npm run dev` starts dev server without errors
+- [x] Canvas element visible in browser at specified dimensions
+- [x] Can import a `.glsl` file and log its contents to console
 
 ---
 
@@ -432,11 +432,11 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Handle context loss gracefully (log warning for now)
 
 **Verification:**
-- [ ] WebGL2 context obtained (check `gl instanceof WebGL2RenderingContext`)
-- [ ] Test shader compiles successfully (simple passthrough)
-- [ ] Intentionally broken shader throws error with readable message
-- [ ] Can create a 512x512 RGBA texture without errors
-- [ ] FBO status is `FRAMEBUFFER_COMPLETE`
+- [x] WebGL2 context obtained (check `gl instanceof WebGL2RenderingContext`)
+- [x] Test shader compiles successfully (simple passthrough)
+- [x] Intentionally broken shader throws error with readable message
+- [x] Can create a 512x512 RGBA texture without errors
+- [x] FBO status is `FRAMEBUFFER_COMPLETE`
 
 ---
 
@@ -449,9 +449,9 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Create render function that draws quad to screen
 
 **Verification:**
-- [ ] Canvas fills with the solid color specified in fragment shader
-- [ ] Changing color in shader and refreshing shows new color
-- [ ] Fragment shader can use UV coordinates (verify with gradient: `gl_FragColor = vec4(uv, 0.0, 1.0)` shows red-green gradient)
+- [x] Canvas fills with the solid color specified in fragment shader
+- [x] Changing color in shader and refreshing shows new color
+- [x] Fragment shader can use UV coordinates (verify with gradient: `gl_FragColor = vec4(uv, 0.0, 1.0)` shows red-green gradient)
 
 ---
 
@@ -464,9 +464,9 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Implement `renderToScreen(texture, shader)` function
 
 **Verification:**
-- [ ] Can render solid color to FBO, then display that FBO's texture on screen (should see same color)
-- [ ] Can modify texture contents via shader (e.g., invert colors) and see result
-- [ ] Ping-pong swap works: render A→B, then B→A, verify no errors and content persists
+- [x] Can render solid color to FBO, then display that FBO's texture on screen (should see same color)
+- [x] Can modify texture contents via shader (e.g., invert colors) and see result
+- [x] Ping-pong swap works: render A→B, then B→A, verify no errors and content persists
 
 ---
 
