@@ -13,6 +13,66 @@ After completing each phase/step, update the checkboxes to track what has been v
 
 ---
 
+## Visual Verification with Chrome DevTools MCP
+
+**CRITICAL:** Verify implementation progress as frequently as possible using the Chrome DevTools MCP server. This is a browser-based watercolor rendering engine - visual verification is essential and MUST be done before marking any verification checkboxes complete.
+
+### When to Use Chrome DevTools MCP
+
+1. **After every rendering change** - Check canvas output matches expectations
+2. **During shader development** - Verify colors, gradients, and effects are correct
+3. **When implementing new features** - Ensure visual appearance is as intended
+4. **During debugging** - Inspect WebGL state, textures, and framebuffers
+5. **Before marking verification complete** - Confirm all visual tests pass
+
+### Automated Verification Workflow
+
+When Chrome DevTools MCP is available, use this workflow:
+
+```javascript
+// 1. Navigate to the dev server
+await mcp__chrome-devtools__navigate_page({ url: "http://localhost:5173/" });
+
+// 2. Take screenshot to verify visual output
+await mcp__chrome-devtools__take_screenshot();
+
+// 3. Check console for verification messages
+await mcp__chrome-devtools__list_console_messages();
+
+// 4. Get specific console message details if needed
+await mcp__chrome-devtools__get_console_message({ id: "message-id" });
+
+// 5. Evaluate JavaScript to inspect state
+await mcp__chrome-devtools__evaluate_script({
+  script: "console.log('Canvas:', document.getElementById('canvas'))"
+});
+```
+
+### Manual Verification (when MCP unavailable)
+
+If Chrome DevTools MCP is not available:
+1. Manually open http://localhost:5173/ in Chrome
+2. Open DevTools (F12 or Cmd+Option+I)
+3. Check Console tab for verification logs
+4. Visually inspect canvas output
+5. Take manual screenshots if needed
+6. Document results in verification notes
+
+### Standard Verification Checklist
+
+For each implementation step:
+- [ ] Browser loads without errors
+- [ ] Canvas displays expected visual output
+- [ ] Console shows verification messages with ✓ marks
+- [ ] No WebGL errors in console
+- [ ] Visual output matches specification description
+- [ ] Screenshot taken (if visual feature)
+- [ ] Checkpoint checkbox marked in specification
+
+**DO NOT** mark verification checkboxes without actually viewing the output in the browser. Visual confirmation is mandatory for this graphics-heavy project.
+
+---
+
 ## System Architecture
 
 ### High-Level Overview
