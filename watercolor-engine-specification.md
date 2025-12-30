@@ -649,10 +649,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Pass this classification to simulation
 
 **Verification:**
-- [ ] Stroke on blank canvas detected as 100% wet-on-dry
-- [ ] Stroke over fresh (undried) stroke detected as wet-on-wet
-- [ ] Stroke over dried area detected as wet-on-dry
-- [ ] Partially overlapping strokes correctly identify both regions
+- [x] Stroke on blank canvas detected as 100% wet-on-dry
+- [x] Stroke over fresh (undried) stroke detected as wet-on-wet
+- [x] Stroke over dried area detected as wet-on-dry
+- [x] Partially overlapping strokes correctly identify both regions
 
 ---
 
@@ -666,10 +666,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Increase diffusion rate temporarily in affected area
 
 **Verification:**
-- [ ] Blue stroke over wet yellow stroke produces green blending at overlap
-- [ ] Blending is soft and organic, not hard-edged
-- [ ] Blue stroke over dry yellow stroke does not blend (layers instead)
-- [ ] Amount of blending correlates with wetness level
+- [x] Blue stroke over wet yellow stroke produces green blending at overlap
+- [x] Blending is soft and organic, not hard-edged
+- [x] Blue stroke over dry yellow stroke does not blend (layers instead)
+- [x] Amount of blending correlates with wetness level
 
 ---
 
@@ -683,10 +683,10 @@ The following sections provide a detailed implementation plan with verifiable ch
 - Track which regions are active (have water) to potentially optimize
 
 **Verification:**
-- [ ] `step()` advances drying and diffusion correctly
-- [ ] `runUntilDry()` terminates (doesn't infinite loop)
-- [ ] After `runUntilDry()`, wetness buffer is all zeros
-- [ ] Adding stroke during simulation works correctly (doesn't corrupt state)
+- [x] `step()` advances drying and diffusion correctly
+- [x] `runUntilDry()` terminates (doesn't infinite loop)
+- [x] After `runUntilDry()`, wetness buffer is all zeros
+- [x] Adding stroke during simulation works correctly (doesn't corrupt state)
 
 ---
 

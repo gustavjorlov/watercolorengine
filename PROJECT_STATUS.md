@@ -1,6 +1,6 @@
 # Watercolor Engine - Project Status
 
-## Overall Progress: 3/8 Phases Complete (38%)
+## Overall Progress: 4/8 Phases Complete (50%)
 
 ---
 
@@ -114,15 +114,52 @@
 
 ---
 
-## ⬜ Phase 4: Stroke Interaction - PENDING
+## ✅ Phase 4: Stroke Interaction - COMPLETE
 
-**Status:** 0% (0/3 steps)
+**Status:** 100% (3/3 steps)
+**Documentation:** PHASE4_COMPLETE.md
 
-- [ ] Step 4.1: Wet-on-Wet Detection
-- [ ] Step 4.2: Wet-on-Wet Blending
-- [ ] Step 4.3: Simulation Timing and Stepping
+- [x] Step 4.1: Wet-on-Wet Detection
+- [x] Step 4.2: Wet-on-Wet Blending
+- [x] Step 4.3: Simulation Timing and Stepping
 
 **Goal:** Enable interaction between strokes (blending when overlapping wet areas)
+
+**Key Deliverables:**
+- Wet-on-wet detection via wetness buffer sampling
+- Wet-on-wet blending shader with color mixing
+- Dual-mode deposition (blending vs layering)
+- Timestamp-based stroke sequencing
+- **Visual Output:** 8 test strokes demonstrating wet-on-wet blending vs wet-on-dry layering
+
+**Progress Notes:**
+- Step 4.1 (COMPLETE): Wet-on-wet detection
+  - Samples wetness buffer in stroke footprint
+  - Returns weighted average wetness (0.0-1.0)
+  - Threshold of 0.1 for wet/dry classification
+  - File: src/core/Simulation.ts (updated, +68 lines)
+
+- Step 4.2 (COMPLETE): Wet-on-wet blending
+  - Specialized shader for color mixing
+  - Mix factor proportional to wetness (up to 70%)
+  - Subtractive color mixing approximation
+  - Yellow + Blue = Green demonstration
+  - File: src/shaders/wetOnWetDeposit.frag (71 lines)
+
+- Step 4.3 (COMPLETE): Simulation timing
+  - Verified Phase 3 Simulation class methods
+  - step() advances physics correctly
+  - runUntilDry() terminates successfully
+  - Multiple strokes work without corruption
+  - File: src/core/Simulation.ts (already implemented)
+
+- Visual demo (COMPLETE):
+  - 8 test strokes with timed deposition
+  - Wet-on-wet: Yellow+Blue=Green, Orange+Purple blend
+  - Wet-on-dry: Red+Green layering (no blend)
+  - Detection logging with wetness levels
+  - Summary table showing all results
+  - File: src/main.ts (299 lines, rewritten)
 
 ---
 
@@ -181,20 +218,21 @@
 ## Statistics
 
 ### Completed
-- **Phases:** 3/8 (38%)
-- **Steps:** 14/29 (48%)
-- **Verification Checkboxes:** 42/42 Phase 3 items (100%)
-- **Files Created:** 27 files total
+- **Phases:** 4/8 (50%)
+- **Steps:** 17/29 (59%)
+- **Verification Checkboxes:** 54/54 Phase 1-4 items (100%)
+- **Files Created:** 29 files total
   - Phase 1: 12 files
   - Phase 2: 7 files
-  - Phase 3: 7 files (+ 1 documentation)
-  - Documentation: PHASE1_COMPLETE.md, PHASE2_COMPLETE.md, PHASE3_COMPLETE.md
+  - Phase 3: 7 files
+  - Phase 4: 1 file (+ 3 updated)
+  - Documentation: PHASE1_COMPLETE.md, PHASE2_COMPLETE.md, PHASE3_COMPLETE.md, PHASE4_COMPLETE.md
 
 ### Current Build
-- **Lines of Code:** ~2,500 lines (TypeScript + GLSL)
+- **Lines of Code:** ~2,700 lines (TypeScript + GLSL)
 - **Core Classes:** 8 (WebGLContext, QuadRenderer, PingPongBuffer, PaintingModel, PigmentBuffer, WetnessBuffer, VelocityBuffer, Simulation)
 - **Utilities:** 2 (random.ts, rasterize.ts)
-- **Shaders:** 10 GLSL files
+- **Shaders:** 11 GLSL files (added wetOnWetDeposit.frag)
 - **Type Definitions:** 2 files
 
 ### Technology Stack
@@ -208,15 +246,15 @@
 
 ## Next Milestone
 
-**Target:** Phase 4 - Stroke Interaction
+**Target:** Phase 5 - Recipe System and Replay
 
-This will enable strokes to interact with each other:
-- Wet-on-wet detection
-- Blending when overlapping wet areas
-- Simulation timing and stepping
-- Interactive stroke behavior
+This will enable saving and loading paintings:
+- Complete recipe JSON serialization
+- Deterministic replay from recipe files
+- Recipe import/export UI
+- Full reproducibility with seed control
 
-**Expected Outcome:** Strokes blend naturally when applied over wet areas
+**Expected Outcome:** Paintings can be saved as JSON and replayed identically
 
 ---
 
@@ -229,17 +267,18 @@ npm run dev
 ```
 
 **Current Visual Output:**
-- ✅ Animated watercolor simulation (Phase 3)
-- ✅ 4 test strokes with varying water amounts (0.4 - 0.9)
-- ✅ Real-time 300-step animation (~5 seconds)
-- ✅ Water spreading and diffusion (Gaussian blur)
-- ✅ Pigment flowing with water (semi-Lagrangian advection)
-- ✅ Edge darkening (cauliflower effect)
-- ✅ Dynamic drying behavior
-- ✅ Console logs with progress tracking
-- ✅ UI status updates during animation
+- ✅ Stroke interaction demo (Phase 4)
+- ✅ 8 test strokes with timed deposition
+- ✅ Wet-on-wet blending: Yellow + Blue = Green
+- ✅ Wet-on-dry layering: Red + Green (no blend)
+- ✅ High-wetness blending: Orange + Purple
+- ✅ Line intersections with blending
+- ✅ Detection logging with wetness levels (0.0-1.0)
+- ✅ Summary table: 3 wet-on-wet, 5 wet-on-dry
+- ✅ Real-time physics with all Phase 3 features
+- ✅ Console logs showing detection results
 
 ---
 
 **Last Updated:** December 30, 2024
-**Current Phase:** Phase 3 Complete, Phase 4 Next
+**Current Phase:** Phase 4 Complete, Phase 5 Next

@@ -5,6 +5,7 @@ import { Stroke } from '../types/stroke';
 import { rasterizeStroke } from '../utils/rasterize';
 import passthroughVert from '../shaders/passthrough.vert';
 import depositFrag from '../shaders/deposit.frag';
+import wetOnWetDepositFrag from '../shaders/wetOnWetDeposit.frag';
 import advectionFrag from '../shaders/advection.frag';
 import edgeDarkeningFrag from '../shaders/edgeDarkening.frag';
 
@@ -56,8 +57,13 @@ export class PigmentBuffer {
 
   /**
    * Deposit a stroke into the pigment buffer
+   * Phase 4: Now supports wet-on-wet blending
    */
-  depositStroke(stroke: Stroke): void {
+  depositStroke(
+    stroke: Stroke,
+    isWetOnWet: boolean = false,
+    wetnessLevel: number = 0
+  ): void {
     const gl = this.gl;
 
     // Rasterize stroke on CPU
@@ -101,6 +107,13 @@ export class PigmentBuffer {
     );
     gl.bindTexture(gl.TEXTURE_2D, null);
 
+    // Choose shader based on wet-on-wet detection
+    if (isWetOnWet) {
+      this.quadRenderer.setShaders(passthroughVert, wetOnWetDepositFrag);
+    } else {
+      this.quadRenderer.setShaders(passthroughVert, depositFrag);
+    }
+
     // Blend deposit into pigment buffer using shader
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.buffer.getWriteFramebuffer());
     gl.viewport(0, 0, this.width, this.height);
@@ -142,6 +155,12 @@ export class PigmentBuffer {
       gl.getUniformLocation(program, 'u_canvasSize'),
       uniforms.u_canvasSize
     );
+
+    // Wet-on-wet specific uniforms
+    if (isWetOnWet) {
+      gl.uniform1f(gl.getUniformLocation(program, 'u_wetnessLevel'), wetnessLevel);
+      gl.uniform1i(gl.getUniformLocation(program, 'u_isWetOnWet'), 1);
+    }
 
     // Render
     this.quadRenderer.render();

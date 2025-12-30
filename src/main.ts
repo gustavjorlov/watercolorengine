@@ -6,7 +6,7 @@ import { initRNG } from './utils/random';
 import passthroughVert from './shaders/passthrough.vert';
 import compositeFrag from './shaders/composite.frag';
 
-console.log('Watercolor Engine - Phase 3: Water Simulation');
+console.log('Watercolor Engine - Phase 4: Stroke Interaction');
 
 // Get canvas element
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -21,7 +21,7 @@ try {
   const webglContext = new WebGLContext(canvas);
   const gl = webglContext.gl;
 
-  console.log('\n=== Phase 3: Water Simulation - Animated Demo ===\n');
+  console.log('\n=== Phase 4: Stroke Interaction - Wet-on-Wet Demo ===\n');
 
   // Initialize RNG
   initRNG(42);
@@ -35,102 +35,213 @@ try {
   compositor.setShaders(passthroughVert, compositeFrag);
   console.log('✓ Compositor ready');
 
-  // Create test strokes that will demonstrate water simulation
+  // Phase 4 Demo: Show wet-on-wet vs wet-on-dry behavior
   const demoStrokes: Stroke[] = [];
 
-  // Stroke 1: Large wet stroke (lots of water = more spreading)
-  demoStrokes.push({
-    id: 'demo-wet-1',
-    timestamp: 0,
-    path: [
-      { x: 200, y: 300, pressure: 0.8, time: 0 },
-    ],
-    params: {
-      color: { r: 0.9, g: 0.2, b: 0.3 },
-      waterAmount: 0.9,  // Very wet!
-      pigmentDensity: 0.6,
-      brushRadius: 60,
-    },
-  });
+  console.log('\n=== Creating Demo Strokes ===');
 
-  // Stroke 2: Medium wetness
+  // Test 1: Wet-on-Dry (baseline) - Yellow circle on blank canvas
+  console.log('\n1. WET-ON-DRY (Baseline): Yellow stroke on blank canvas');
   demoStrokes.push({
-    id: 'demo-wet-2',
-    timestamp: 100,
-    path: [
-      { x: 500, y: 300, pressure: 0.8, time: 0 },
-    ],
+    id: 'baseline-yellow',
+    timestamp: 0,
+    path: [{ x: 150, y: 200, pressure: 0.8, time: 0 }],
     params: {
-      color: { r: 0.2, g: 0.5, b: 0.9 },
-      waterAmount: 0.6,  // Medium wet
-      pigmentDensity: 0.7,
+      color: { r: 0.9, g: 0.8, b: 0.2 },
+      waterAmount: 0.7,
+      pigmentDensity: 0.6,
       brushRadius: 50,
     },
   });
 
-  // Stroke 3: Line with varying pressure (shows flow along path)
+  // Test 2: Wet-on-Wet Blending - Blue stroke over wet yellow
+  console.log('2. WET-ON-WET (Fresh): Blue stroke over wet yellow → expect green blend');
   demoStrokes.push({
-    id: 'demo-line',
-    timestamp: 200,
+    id: 'wet-on-wet-blue',
+    timestamp: 50, // Applied while yellow is still wet
+    path: [{ x: 180, y: 200, pressure: 0.8, time: 0 }],
+    params: {
+      color: { r: 0.2, g: 0.4, b: 0.9 },
+      waterAmount: 0.6,
+      pigmentDensity: 0.6,
+      brushRadius: 45,
+    },
+  });
+
+  // Test 3: Wet-on-Dry Layering - Red circle on blank canvas (will dry)
+  console.log('3. WET-ON-DRY (Base): Red stroke that will dry completely');
+  demoStrokes.push({
+    id: 'base-red',
+    timestamp: 1000, // Applied much later (after previous strokes dry)
+    path: [{ x: 450, y: 200, pressure: 0.8, time: 0 }],
+    params: {
+      color: { r: 0.9, g: 0.2, b: 0.3 },
+      waterAmount: 0.7,
+      pigmentDensity: 0.6,
+      brushRadius: 50,
+    },
+  });
+
+  // Test 4: Wet-on-Dry Layering - Green stroke over dried red
+  console.log('4. WET-ON-DRY (Layer): Green stroke over dried red → expect layering, no blend');
+  demoStrokes.push({
+    id: 'layer-green',
+    timestamp: 2000, // Applied after red is dry
+    path: [{ x: 480, y: 200, pressure: 0.8, time: 0 }],
+    params: {
+      color: { r: 0.3, g: 0.8, b: 0.4 },
+      waterAmount: 0.6,
+      pigmentDensity: 0.6,
+      brushRadius: 45,
+    },
+  });
+
+  // Test 5: Wet-on-Wet with high wetness - Purple and orange
+  console.log('5. WET-ON-WET (High wetness): Orange + Purple → extensive blending');
+  demoStrokes.push({
+    id: 'high-wet-orange',
+    timestamp: 3000,
+    path: [{ x: 700, y: 250, pressure: 0.8, time: 0 }],
+    params: {
+      color: { r: 0.95, g: 0.5, b: 0.1 },
+      waterAmount: 0.85, // Very wet
+      pigmentDensity: 0.5,
+      brushRadius: 55,
+    },
+  });
+
+  demoStrokes.push({
+    id: 'high-wet-purple',
+    timestamp: 3100, // Very soon after orange
+    path: [{ x: 720, y: 280, pressure: 0.8, time: 0 }],
+    params: {
+      color: { r: 0.7, g: 0.2, b: 0.8 },
+      waterAmount: 0.8,
+      pigmentDensity: 0.5,
+      brushRadius: 50,
+    },
+  });
+
+  // Test 6: Line stroke interactions
+  console.log('6. LINE INTERACTIONS: Two crossing lines, one wet-on-wet');
+  demoStrokes.push({
+    id: 'line-1',
+    timestamp: 4000,
     path: [
-      { x: 100, y: 550, pressure: 0.6, time: 0 },
-      { x: 200, y: 560, pressure: 0.8, time: 40 },
-      { x: 300, y: 555, pressure: 1.0, time: 80 },
-      { x: 400, y: 560, pressure: 0.7, time: 120 },
-      { x: 500, y: 550, pressure: 0.5, time: 160 },
+      { x: 100, y: 450, pressure: 0.7, time: 0 },
+      { x: 300, y: 500, pressure: 0.8, time: 80 },
+      { x: 500, y: 450, pressure: 0.7, time: 160 },
     ],
     params: {
-      color: { r: 0.8, g: 0.6, b: 0.2 },
+      color: { r: 0.2, g: 0.6, b: 0.9 },
+      waterAmount: 0.75,
+      pigmentDensity: 0.65,
+      brushRadius: 25,
+    },
+  });
+
+  demoStrokes.push({
+    id: 'line-2',
+    timestamp: 4150, // Crosses while line-1 is wet
+    path: [
+      { x: 150, y: 550, pressure: 0.7, time: 0 },
+      { x: 300, y: 450, pressure: 0.8, time: 80 },
+      { x: 450, y: 550, pressure: 0.7, time: 160 },
+    ],
+    params: {
+      color: { r: 0.9, g: 0.7, b: 0.2 },
       waterAmount: 0.7,
       pigmentDensity: 0.65,
-      brushRadius: 30,
+      brushRadius: 25,
     },
   });
 
-  // Stroke 4: Small dry stroke (minimal spreading, shows edge darkening)
-  demoStrokes.push({
-    id: 'demo-dry',
-    timestamp: 300,
-    path: [
-      { x: 750, y: 200, pressure: 0.9, time: 0 },
-    ],
-    params: {
-      color: { r: 0.6, g: 0.2, b: 0.8 },
-      waterAmount: 0.4,  // Less wet = less spreading
-      pigmentDensity: 0.8,
-      brushRadius: 35,
-    },
-  });
-
-  // Deposit all strokes
-  console.log('\n=== Depositing Strokes ===');
-  for (const stroke of demoStrokes) {
-    simulation.depositStroke(stroke);
-    console.log(`✓ Deposited stroke: ${stroke.id}`);
-  }
-
-  console.log(`\n✓ ${demoStrokes.length} strokes deposited`);
-  console.log('\n=== Starting Animation ===');
-  console.log('Watch the watercolor spread and dry!');
-  console.log('- High water strokes spread more');
-  console.log('- Pigment flows with water');
-  console.log('- Edges darken as water dries (cauliflower effect)');
+  console.log(`\n✓ Created ${demoStrokes.length} test strokes`);
 
   // Animation state
+  let currentStrokeIndex = 0;
   let simulationStep = 0;
-  const maxSteps = 300;  // Run for 300 steps
+  let maxStepsBeforeNextStroke = 100; // Simulate for this many steps before next stroke
   let isAnimating = true;
+  let totalSimulationSteps = 0;
+
+  // Track wet-on-wet detection results
+  const detectionResults: Array<{
+    strokeId: string;
+    isWetOnWet: boolean;
+    wetnessLevel: number;
+  }> = [];
+
+  console.log('\n=== Starting Animation ===');
+  console.log('Watch for wet-on-wet blending vs wet-on-dry layering!\n');
 
   // Animation loop
   function animate() {
-    if (isAnimating && simulationStep < maxSteps) {
-      // Run simulation step
+    // Deposit next stroke if it's time
+    if (currentStrokeIndex < demoStrokes.length) {
+      const nextStroke = demoStrokes[currentStrokeIndex];
+
+      // Check if we've simulated enough OR if this is the first stroke
+      if (simulationStep >= maxStepsBeforeNextStroke || currentStrokeIndex === 0) {
+        console.log(`\n--- Depositing stroke ${currentStrokeIndex + 1}/${demoStrokes.length}: ${nextStroke.id} ---`);
+
+        const result = simulation.depositStroke(nextStroke);
+
+        // Log detection result
+        console.log(
+          `  Type: ${result.isWetOnWet ? '🌊 WET-ON-WET' : '🎨 WET-ON-DRY'} (wetness: ${result.wetnessLevel.toFixed(3)})`
+        );
+
+        detectionResults.push({
+          strokeId: nextStroke.id,
+          isWetOnWet: result.isWetOnWet,
+          wetnessLevel: result.wetnessLevel,
+        });
+
+        currentStrokeIndex++;
+        simulationStep = 0;
+
+        // Determine how many steps to run before next stroke
+        if (currentStrokeIndex < demoStrokes.length) {
+          const timeDiff = demoStrokes[currentStrokeIndex].timestamp - nextStroke.timestamp;
+          maxStepsBeforeNextStroke = Math.max(10, Math.min(timeDiff / 10, 500));
+        } else {
+          maxStepsBeforeNextStroke = 400; // Final drying phase
+        }
+      }
+    }
+
+    // Run simulation step
+    if (isAnimating) {
       simulation.step();
       simulationStep++;
+      totalSimulationSteps++;
 
-      // Log progress every 50 steps
-      if (simulationStep % 50 === 0) {
-        console.log(`Simulation step: ${simulationStep}/${maxSteps}`);
+      // Log progress every 100 steps
+      if (totalSimulationSteps % 100 === 0) {
+        console.log(`  Simulation step: ${totalSimulationSteps}`);
+      }
+
+      // Stop after all strokes deposited and dried
+      if (currentStrokeIndex >= demoStrokes.length && simulationStep >= maxStepsBeforeNextStroke) {
+        if (isAnimating) {
+          console.log('\n=== Animation Complete ===');
+          console.log(`✓ Total simulation steps: ${totalSimulationSteps}`);
+          console.log('\n=== Wet-on-Wet Detection Summary ===');
+
+          detectionResults.forEach((result) => {
+            console.log(
+              `  ${result.strokeId}: ${result.isWetOnWet ? 'WET-ON-WET 🌊' : 'WET-ON-DRY 🎨'} (wetness: ${result.wetnessLevel.toFixed(3)})`
+            );
+          });
+
+          console.log('\n✓ Observe the differences:');
+          console.log('  - Wet-on-wet: Colors blend and mix (yellow + blue = green)');
+          console.log('  - Wet-on-dry: Colors layer (no mixing, distinct edges)');
+          console.log('  - Higher wetness = more blending');
+
+          isAnimating = false;
+        }
       }
     }
 
@@ -149,51 +260,38 @@ try {
 
     compositor.render();
 
-    // Check if simulation should stop
-    if (simulationStep >= maxSteps) {
-      if (isAnimating) {
-        console.log('\n=== Animation Complete ===');
-        console.log(`✓ Ran ${simulationStep} simulation steps`);
-        console.log('✓ Watercolor has dried');
-        console.log('\nObserve:');
-        console.log('  - Strokes have spread from their original positions');
-        console.log('  - High-water strokes spread more than low-water strokes');
-        console.log('  - Dark edges around dried areas (cauliflower effect)');
-        console.log('  - Pigment concentrated at drying boundaries');
-        isAnimating = false;
-      }
-    }
-
     // Continue animation loop
     requestAnimationFrame(animate);
   }
 
   // Start animation
   console.log('Animation started - watch the canvas!');
-  console.log('Strokes will spread and dry over ~5 seconds');
+  console.log('Strokes will be deposited with timing to show wet-on-wet vs wet-on-dry\n');
   animate();
 
   // Add UI info
   const infoDiv = document.querySelector('.info') as HTMLDivElement;
   if (infoDiv) {
     infoDiv.innerHTML = `
-      <strong>Phase 3: Water Simulation - LIVE DEMO</strong><br>
+      <strong>Phase 4: Stroke Interaction - LIVE DEMO</strong><br>
       <span style="color: #2c5aa0;">Animation running...</span><br>
-      <small>Watch: Water spreading → Pigment flowing → Edge darkening → Drying</small>
+      <small>🌊 Wet-on-wet: Blending | 🎨 Wet-on-dry: Layering</small>
     `;
 
     // Update info when done
     setTimeout(() => {
-      if (simulationStep >= maxSteps) {
+      if (!isAnimating) {
+        const wetOnWetCount = detectionResults.filter((r) => r.isWetOnWet).length;
+        const wetOnDryCount = detectionResults.filter((r) => !r.isWetOnWet).length;
+
         infoDiv.innerHTML = `
-          <strong>Phase 3: Water Simulation - COMPLETE</strong><br>
-          <span style="color: #2a9d2a;">✓ Animation finished (${maxSteps} steps)</span><br>
-          <small>Features: Diffusion, Advection, Edge Darkening, Drying</small>
+          <strong>Phase 4: Stroke Interaction - COMPLETE</strong><br>
+          <span style="color: #2a9d2a;">✓ Animation finished</span><br>
+          <small>🌊 Wet-on-wet: ${wetOnWetCount} strokes | 🎨 Wet-on-dry: ${wetOnDryCount} strokes</small>
         `;
       }
-    }, maxSteps * 16.67 + 500); // Approximate time based on 60fps
+    }, 20000); // Check after 20 seconds
   }
-
 } catch (error) {
   console.error('Failed to initialize:', error);
   throw error;

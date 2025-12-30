@@ -63,17 +63,29 @@ export class Simulation {
 
   /**
    * Deposit a stroke into the simulation
+   * Returns whether the stroke was deposited on wet or dry surface
    */
-  depositStroke(stroke: Stroke): void {
+  depositStroke(stroke: Stroke): { isWetOnWet: boolean; wetnessLevel: number } {
     // Rasterize stroke
     const rasterized = rasterizeStroke(stroke, this.width, this.height);
 
     if (rasterized.width === 0 || rasterized.height === 0) {
-      return;
+      return { isWetOnWet: false, wetnessLevel: 0 };
     }
 
-    // Deposit pigment
-    this.pigmentBuffer.depositStroke(stroke);
+    // Step 4.1: Detect wet-on-wet by sampling wetness buffer
+    const wetnessLevel = this.detectWetOnWet(
+      rasterized.offsetX,
+      rasterized.offsetY,
+      rasterized.width,
+      rasterized.height,
+      rasterized.data
+    );
+
+    const isWetOnWet = wetnessLevel > 0.1; // Threshold for "wet"
+
+    // Deposit pigment with wet-on-wet flag
+    this.pigmentBuffer.depositStroke(stroke, isWetOnWet, wetnessLevel);
 
     // Deposit water - extract water data from rasterized stroke
     // rasterized.data contains RGBA where A is water amount
@@ -90,6 +102,53 @@ export class Simulation {
       rasterized.offsetX,
       rasterized.offsetY
     );
+
+    return { isWetOnWet, wetnessLevel };
+  }
+
+  /**
+   * Detect wet-on-wet by sampling wetness buffer in stroke area
+   * Returns average wetness level in the stroke region
+   */
+  private detectWetOnWet(
+    offsetX: number,
+    offsetY: number,
+    width: number,
+    height: number,
+    strokeData: Float32Array
+  ): number {
+    // Read wetness buffer pixels in the stroke region
+    const gl = this.gl;
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT0,
+      gl.TEXTURE_2D,
+      this.wetnessBuffer.getTexture(),
+      0
+    );
+
+    // Read the region
+    const pixels = new Float32Array(width * height * 2); // RG format
+    gl.readPixels(offsetX, offsetY, width, height, gl.RG, gl.FLOAT, pixels);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fbo);
+
+    // Calculate average wetness where stroke has pigment
+    let totalWetness = 0;
+    let sampleCount = 0;
+
+    for (let i = 0; i < width * height; i++) {
+      const strokeAlpha = strokeData[i * 4 + 3]; // Stroke presence
+      if (strokeAlpha > 0.01) {
+        totalWetness += pixels[i * 2]; // R channel = wetness
+        sampleCount++;
+      }
+    }
+
+    return sampleCount > 0 ? totalWetness / sampleCount : 0;
   }
 
   /**
