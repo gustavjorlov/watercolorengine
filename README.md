@@ -93,19 +93,24 @@ All tests are logged to the browser console.
 
 ### Phase 2: Current Display
 
-The canvas now displays **3 colored watercolor circles on white background:**
-- **Red circle** (top-left, position ~200,200, radius 40px)
-- **Blue circle** (middle, position ~400,300, radius 50px)
-- **Yellow circle** (top-right, position ~600,250, radius 35px)
+The canvas now displays **7 watercolor test patterns** demonstrating various features:
 
-This demonstrates:
-- Stroke creation and rasterization
-- Circular splat generation with smooth falloff
-- Pigment buffer accumulation
-- Proper compositing over white paper
-- Color deposition working correctly
+1. **Red curved stroke** (top-left) - Pressure variation
+2. **Blue diagonal stroke** (left-center) - Multi-point interpolation
+3. **Yellow/orange overlapping circles** (top-center) - Accumulation
+4. **Purple thin stroke** (upper-center) - Small brush & transparency
+5. **Green horizontal stroke** (bottom) - Pressure variance
+6. **Teal large splatter** (right-center) - Large radius
+7. **Dark red detail** (top-right) - Fine detail & high density
 
-Check the browser console for detailed verification logs with ✓ checkmarks!
+### How to Verify
+
+1. Open http://localhost:5173/ in Chrome
+2. Open DevTools Console (F12) for verification logs
+3. See **VISUAL_TESTS.md** for detailed test descriptions
+4. See **VISUAL_VERIFICATION.md** for inspection checklist
+
+**Quick Check:** You should see all 7 strokes with smooth gradients, no hard edges, and visible pressure variation on strokes #1 and #5.
 
 ### Phase 2: Basic Stroke Rendering ✓ COMPLETE
 
