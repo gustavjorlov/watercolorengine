@@ -5,6 +5,8 @@ import { Stroke } from '../types/stroke';
 import { rasterizeStroke } from '../utils/rasterize';
 import passthroughVert from '../shaders/passthrough.vert';
 import depositFrag from '../shaders/deposit.frag';
+import advectionFrag from '../shaders/advection.frag';
+import edgeDarkeningFrag from '../shaders/edgeDarkening.frag';
 
 /**
  * Manages the pigment buffer that stores deposited paint
@@ -142,6 +144,100 @@ export class PigmentBuffer {
     );
 
     // Render
+    this.quadRenderer.render();
+
+    // Swap buffers
+    this.buffer.swap();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /**
+   * Apply pigment advection along velocity field
+   */
+  applyAdvection(
+    velocityTexture: WebGLTexture,
+    wetnessTexture: WebGLTexture,
+    deltaTime: number = 1.0
+  ): void {
+    const gl = this.gl;
+
+    // Set up advection shader
+    this.quadRenderer.setShaders(passthroughVert, advectionFrag);
+
+    // Render
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.buffer.getWriteFramebuffer());
+    gl.viewport(0, 0, this.width, this.height);
+
+    const program = this.quadRenderer.getProgram()!;
+    gl.useProgram(program);
+
+    // Bind textures
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.buffer.getReadTexture());
+    gl.uniform1i(gl.getUniformLocation(program, 'u_pigment'), 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, velocityTexture);
+    gl.uniform1i(gl.getUniformLocation(program, 'u_velocity'), 1);
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, wetnessTexture);
+    gl.uniform1i(gl.getUniformLocation(program, 'u_wetness'), 2);
+
+    gl.uniform2fv(
+      gl.getUniformLocation(program, 'u_texelSize'),
+      [1.0 / this.width, 1.0 / this.height]
+    );
+    gl.uniform1f(gl.getUniformLocation(program, 'u_deltaTime'), deltaTime);
+
+    this.quadRenderer.render();
+
+    // Swap buffers
+    this.buffer.swap();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /**
+   * Apply edge darkening effect (cauliflower)
+   */
+  applyEdgeDarkening(
+    wetnessTexture: WebGLTexture,
+    prevWetnessTexture: WebGLTexture,
+    edgeDarkenFactor: number = 0.2
+  ): void {
+    const gl = this.gl;
+
+    // Set up edge darkening shader
+    this.quadRenderer.setShaders(passthroughVert, edgeDarkeningFrag);
+
+    // Render
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.buffer.getWriteFramebuffer());
+    gl.viewport(0, 0, this.width, this.height);
+
+    const program = this.quadRenderer.getProgram()!;
+    gl.useProgram(program);
+
+    // Bind textures
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.buffer.getReadTexture());
+    gl.uniform1i(gl.getUniformLocation(program, 'u_pigment'), 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, wetnessTexture);
+    gl.uniform1i(gl.getUniformLocation(program, 'u_wetness'), 1);
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, prevWetnessTexture);
+    gl.uniform1i(gl.getUniformLocation(program, 'u_prevWetness'), 2);
+
+    gl.uniform2fv(
+      gl.getUniformLocation(program, 'u_texelSize'),
+      [1.0 / this.width, 1.0 / this.height]
+    );
+    gl.uniform1f(gl.getUniformLocation(program, 'u_edgeDarkenFactor'), edgeDarkenFactor);
+
     this.quadRenderer.render();
 
     // Swap buffers

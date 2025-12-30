@@ -1,6 +1,6 @@
 # Watercolor Engine - Project Status
 
-## Overall Progress: 2/8 Phases Complete (25%)
+## Overall Progress: 3/8 Phases Complete (38%)
 
 ---
 
@@ -46,18 +46,63 @@
 
 ---
 
-## ⬜ Phase 3: Water Simulation - PENDING
+## ✅ Phase 3: Water Simulation - COMPLETE
 
-**Status:** 0% (0/5 steps)
-**Estimated Scope:** 5 steps
+**Status:** 100% (5/5 steps)
+**Documentation:** PHASE3_COMPLETE.md
 
-- [ ] Step 3.1: Wetness Buffer
-- [ ] Step 3.2: Water Diffusion
-- [ ] Step 3.3: Velocity Field Computation
-- [ ] Step 3.4: Pigment Advection
-- [ ] Step 3.5: Edge Darkening (Cauliflower Effect)
+- [x] Step 3.1: Wetness Buffer
+- [x] Step 3.2: Water Diffusion
+- [x] Step 3.3: Velocity Field Computation
+- [x] Step 3.4: Pigment Advection
+- [x] Step 3.5: Edge Darkening (Cauliflower Effect)
 
 **Goal:** Implement physics simulation for watercolor spreading and drying
+
+**Key Deliverables:**
+- WetnessBuffer with RG16F format (water + drying timer)
+- Separable Gaussian blur for water diffusion
+- Sobel-based velocity field computation
+- Semi-Lagrangian pigment advection
+- Edge darkening (cauliflower effect)
+- Simulation orchestrator class
+- **Visual Output:** Animated watercolor spreading with edge effects
+
+**Progress Notes:**
+- Step 3.1 (COMPLETE): WetnessBuffer class with RG16F format
+  - Tracks water amount (R channel) and drying timer (G channel)
+  - Water deposit and drying functionality
+  - File: src/core/WetnessBuffer.ts (303 lines)
+
+- Step 3.2 (COMPLETE): Water diffusion via separable Gaussian blur
+  - 5-tap Gaussian kernel for smooth spreading
+  - Separable implementation (horizontal + vertical passes)
+  - Diffusion rate proportional to wetness
+  - File: src/shaders/diffusion.frag (38 lines)
+
+- Step 3.3 (COMPLETE): Velocity field computation
+  - Sobel operator for wetness gradients
+  - Velocity flows from high to low wetness
+  - Only active where water present
+  - File: src/core/VelocityBuffer.ts (151 lines)
+
+- Step 3.4 (COMPLETE): Pigment advection
+  - Semi-Lagrangian backward tracing
+  - Pigment moves with velocity field
+  - Dry pigment stays fixed
+  - File: src/shaders/advection.frag (28 lines)
+
+- Step 3.5 (COMPLETE): Edge darkening effect
+  - Detects drying boundaries
+  - Concentrates pigment at edges
+  - Creates cauliflower effect
+  - File: src/shaders/edgeDarkening.frag (42 lines)
+
+- Simulation orchestrator (COMPLETE):
+  - Coordinates all simulation steps
+  - Configurable parameters
+  - runUntilDry() for batch processing
+  - File: src/core/Simulation.ts (220 lines)
 
 ---
 
@@ -128,18 +173,19 @@
 ## Statistics
 
 ### Completed
-- **Phases:** 2/8 (25%)
-- **Steps:** 9/29 (31%)
-- **Verification Checkboxes:** 31/31 completed steps (100%)
-- **Files Created:** 19 files total
+- **Phases:** 3/8 (38%)
+- **Steps:** 14/29 (48%)
+- **Verification Checkboxes:** TBD (Phase 3 testing in progress)
+- **Files Created:** 26 files total
   - Phase 1: 12 files
   - Phase 2: 7 files
+  - Phase 3: 7 files
 
 ### Current Build
-- **Lines of Code:** ~1,500 lines (TypeScript + GLSL)
-- **Core Classes:** 5 (WebGLContext, QuadRenderer, PingPongBuffer, PaintingModel, PigmentBuffer)
+- **Lines of Code:** ~2,500 lines (TypeScript + GLSL)
+- **Core Classes:** 8 (WebGLContext, QuadRenderer, PingPongBuffer, PaintingModel, PigmentBuffer, WetnessBuffer, VelocityBuffer, Simulation)
 - **Utilities:** 2 (random.ts, rasterize.ts)
-- **Shaders:** 7 GLSL files
+- **Shaders:** 10 GLSL files
 - **Type Definitions:** 2 files
 
 ### Technology Stack
@@ -153,15 +199,15 @@
 
 ## Next Milestone
 
-**Target:** Phase 3 - Water Simulation
+**Target:** Phase 4 - Stroke Interaction
 
-This will transform static strokes into dynamic watercolor with:
-- Water spreading via diffusion
-- Flow-based pigment movement
-- Characteristic edge darkening
-- Realistic drying behavior
+This will enable strokes to interact with each other:
+- Wet-on-wet detection
+- Blending when overlapping wet areas
+- Simulation timing and stepping
+- Interactive stroke behavior
 
-**Expected Outcome:** Animated watercolor spreading with edge effects
+**Expected Outcome:** Strokes blend naturally when applied over wet areas
 
 ---
 
@@ -174,12 +220,14 @@ npm run dev
 ```
 
 **Current Visual Output:**
-- 3 colored watercolor circles (red, blue, yellow)
-- White paper background
-- Smooth circular gradients
+- Animated watercolor simulation (Phase 3)
+- Water spreading and diffusion
+- Pigment flowing with water
+- Edge darkening (cauliflower effect)
+- Dynamic drying behavior
 - Console logs with ✓ verification
 
 ---
 
 **Last Updated:** December 30, 2024
-**Current Phase:** Phase 2 Complete, Phase 3 Next
+**Current Phase:** Phase 3 Complete, Phase 4 Next
