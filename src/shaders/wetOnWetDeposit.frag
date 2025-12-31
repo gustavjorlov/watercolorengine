@@ -12,6 +12,28 @@ uniform vec2 u_canvasSize;
 uniform float u_wetnessLevel;  // How wet the existing surface is
 uniform bool u_isWetOnWet;     // Whether this is wet-on-wet
 
+// Subtractive color mixing using Kubelka-Munk approximation
+vec3 subtractiveBlend(vec3 color1, float weight1, vec3 color2, float weight2) {
+  // Convert RGB to reflectance (inverse of absorption)
+  vec3 r1 = color1;
+  vec3 r2 = color2;
+
+  // Calculate absorption coefficients (K)
+  // K = (1 - R)^2 / (2R)
+  vec3 k1 = (1.0 - r1) * (1.0 - r1) / (2.0 * max(r1, 0.001));
+  vec3 k2 = (1.0 - r2) * (1.0 - r2) / (2.0 * max(r2, 0.001));
+
+  // Mix absorption coefficients (weighted average)
+  float totalWeight = weight1 + weight2;
+  vec3 kMixed = (k1 * weight1 + k2 * weight2) / max(totalWeight, 0.001);
+
+  // Convert back to reflectance: R = 1 + k - sqrt(k^2 + 2k)
+  vec3 rMixed = 1.0 + kMixed - sqrt(kMixed * kMixed + 2.0 * kMixed);
+
+  // Clamp to valid range
+  return clamp(rMixed, 0.0, 1.0);
+}
+
 void main() {
   // Sample existing pigment
   vec4 existing = texture(u_existingPigment, v_uv);
@@ -34,40 +56,30 @@ void main() {
     return;
   }
 
-  // Step 4.2: Wet-on-Wet Blending
+  // Subtractive color mixing
+  vec3 mixedColor;
+  float totalConcentration;
+
   if (u_isWetOnWet && existing.a > 0.001) {
-    // Wet-on-wet: colors mix more freely
-    // Blend colors based on wetness level (wetter = more mixing)
-    float mixFactor = u_wetnessLevel * 0.7; // Max 70% mixing
+    // Wet-on-wet: colors mix more freely based on wetness
+    float mixFactor = u_wetnessLevel * 0.8; // Wetness affects mixing
 
-    // Average the colors (subtractive color mixing approximation)
-    vec3 mixedColor = mix(
-      existing.rgb * existing.a,
-      newPigment.rgb * newPigment.a,
-      mixFactor
-    );
+    // Use subtractive blending for realistic pigment mixing
+    mixedColor = subtractiveBlend(existing.rgb, existing.a, newPigment.rgb, newPigment.a);
 
-    // Combine concentrations
-    float totalConcentration = existing.a + newPigment.a * (1.0 - mixFactor * 0.5);
-
-    // Normalize color
-    vec3 finalColor = totalConcentration > 0.001
-      ? mixedColor / totalConcentration
-      : mixedColor;
-
-    fragColor = vec4(finalColor, totalConcentration);
+    // Concentration increases but wetness reduces accumulation slightly
+    totalConcentration = existing.a + newPigment.a * (1.0 - mixFactor * 0.3);
   } else {
-    // Wet-on-dry or first stroke: simple additive blending
-    // Weight colors by their concentrations
-    float totalAlpha = existing.a + newPigment.a;
-    vec3 blendedColor = vec3(0.0);
-
-    if (totalAlpha > 0.001) {
-      blendedColor = (existing.rgb * existing.a + newPigment.rgb * newPigment.a) / totalAlpha;
+    // Wet-on-dry: layer on top with subtractive blending
+    if (existing.a > 0.001) {
+      mixedColor = subtractiveBlend(existing.rgb, existing.a, newPigment.rgb, newPigment.a);
+    } else {
+      mixedColor = newPigment.rgb;
     }
-
-    fragColor = vec4(blendedColor, totalAlpha);
+    totalConcentration = existing.a + newPigment.a;
   }
+
+  fragColor = vec4(mixedColor, totalConcentration);
 
   // Clamp to prevent overflow
   fragColor = clamp(fragColor, 0.0, 10.0);
